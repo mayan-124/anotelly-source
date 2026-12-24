@@ -1,0 +1,59 @@
+# UI-D4 captures. Run: .\scripts\ui-audit\run-desk-d4.ps1
+size 1360 900
+do notebook Desk demo
+do tips off
+do tool Pen
+do scribble
+do addpage
+do addpage
+do addpage
+do bookmark 2 Exam
+key HOME
+wait 600
+do flag theme Light
+do tips show
+shot 1360-tips
+do tips off
+move 43 252
+wait 1500
+shot 1360-tooltip-pen
+move 1165 869
+wait 1500
+shot 1360-tooltip-chip
+move 640 420
+rclick 640 420
+wait 600
+shot 1360-pagemenu
+key ESC
+wait 400
+do sidepanel on pages
+wait 1500
+shot 1360-panel-pages
+do sidepanel on history
+shot 1360-panel-history
+do sidepanel off
+do tool Laser
+do drag 0.35 0.45 0.45 0.55 0.55 0.45
+shot 1360-laser
+do focusmode on
+do drag 0.35 0.55 0.45 0.65 0.55 0.55
+shot 1360-focus
+do focusmode off
+do tool Pen
+size 820 560
+do flag theme Light
+do shelf left
+do tips show
+shot 820-tips-left
+do tips off
+do shelf right
+do tips show
+shot 820-tips-right
+do tips off
+do shelf top
+do tips show
+shot 820-tips-top
+do tips off
+do shelf bottom
+do tips show
+shot 820-tips-bottom

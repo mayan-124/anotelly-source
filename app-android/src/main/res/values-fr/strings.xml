@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_recording">Enregistrement</string>
+    <string name="recording_now">Enregistrement du son</string>
+    <string name="biometric_title">Ouvrir le carnet verrouillé</string>
+    <string name="biometric_passcode">Utiliser le code</string>
+    <string name="channel_study">Plan de révision</string>
+    <string name="study_today">Votre plan de révision du jour</string>
+    <string name="quick_note">Note rapide</string>
+    <string name="quick_note_long">Commencer une note rapide</string>
+</resources>

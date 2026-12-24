@@ -1,0 +1,26 @@
+# UI-Default: fresh start on default settings, then the fixes that show on Windows. Dummy text only.
+size 1360 900
+do flag theme Light
+shot 1360-library-fresh
+do notebook Test notebook
+shot 1360-notebook-fresh
+do tips off
+do scribble
+do library
+shot 1360-library
+do notebook Second test
+do tips off
+size 900 440
+do shelf left
+shot 900x440-side-shelf
+size 1360 900
+do flag theme Dark
+do focusmode on
+shot 1360-focus-dark
+do focusmode off
+do flag theme Light
+size 480 800
+do shelf bottom
+do tool Shape
+do popover shape
+shot 480-shapes

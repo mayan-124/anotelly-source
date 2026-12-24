@@ -1,0 +1,8 @@
+-- Database schema 1 -> 2 (batch B): notebook assets (images for image elements and custom pages).
+CREATE TABLE asset (
+    notebook_id TEXT NOT NULL,
+    asset_id TEXT NOT NULL,
+    mime TEXT NOT NULL,
+    data BLOB NOT NULL,
+    PRIMARY KEY (notebook_id, asset_id)
+);

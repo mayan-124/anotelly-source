@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_recording">रिकॉर्डिंग</string>
+    <string name="recording_now">आवाज़ रिकॉर्ड हो रही है</string>
+    <string name="biometric_title">लॉक की गई नोटबुक खोलें</string>
+    <string name="biometric_passcode">पासकोड इस्तेमाल करें</string>
+    <string name="channel_study">पढ़ाई की योजना</string>
+    <string name="study_today">आज की आपकी पढ़ाई की योजना</string>
+    <string name="quick_note">झटपट नोट</string>
+    <string name="quick_note_long">झटपट नोट शुरू करें</string>
+</resources>

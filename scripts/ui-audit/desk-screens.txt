@@ -1,0 +1,66 @@
+# UI-D3b captures. Run: .\scripts\ui-audit\run-desk-screens.ps1
+size 1360 900
+do flag theme Light
+do notebook Journal
+do tool Pen
+do ink 12
+wait 500
+do library
+do notebook Chemistry
+do tool Pen
+do ink 12
+wait 500
+do library
+do notebook History
+do tool Pen
+do ink 12
+wait 500
+do library
+do notebook Maths
+do tool Pen
+do ink 12
+wait 500
+do library
+do notebook Biology
+do tool Pen
+do ink 12
+wait 500
+do library
+wait 1500
+key SHIFT
+shot 1360-library
+size 820 560
+key SHIFT
+shot 820-library
+size 1360 900
+do settings
+key SHIFT
+shot 1360-settings
+size 820 560
+key SHIFT
+shot 820-settings
+size 1360 900
+do library
+do notebook Study demo
+do tool Pen
+do ink 6
+do shelf left
+do flag recallOpen true
+wait 700
+key SHIFT
+shot 1360-study
+size 820 560
+wait 500
+key SHIFT
+shot 820-study
+do flag recallOpen false
+size 1360 900
+do select ink
+do beautify
+wait 4000
+key SHIFT
+shot 1360-beautify
+size 820 560
+wait 800
+key SHIFT
+shot 820-beautify

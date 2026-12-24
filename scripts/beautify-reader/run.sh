@@ -1,0 +1,3 @@
+# run.sh <suffix> <networks> <weights.txt> <both|alone> sets... : the app's reader on several sets at once; set@h uses a dictionary without the words of the test
+A="$(cygpath -m "$(git rev-parse --show-toplevel)")"; B="$(cygpath -m "$LOCALAPPDATA")/AnotellyEvaluation/bench"; sfx=$1; nets=$2; w=$3; how=$4; shift 4; cd "$A"
+for s in "$@"; do n=${s%@h}; D="$A/core-ui/src/commonMain/resources/ink"; [ "$n" != "$s" ] && D="$B/hid"; java -Xmx1500m -XX:ActiveProcessorCount=2 --enable-native-access=ALL-UNNAMED @build/testcp.arg app.anotelly.windows.ReadBenchKt "$B/$n.tsv" "$B/$s.$sfx.tsv" "$nets" "$D/words.txt" $how "$w" $LEARN 2>&1 | grep -v "^WARN" | tail -3 & done; wait

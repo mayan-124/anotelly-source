@@ -1,0 +1,66 @@
+# UI-D1b Desk captures. Run: .\scripts\ui-audit\run-desk.ps1
+# "key SHIFT" before a shot only brings the window to the front.
+size 1360 900
+do notebook Desk demo
+do tool Pen
+do scribble
+do addpage
+do addpage
+do bookmark 1
+do bookmark 2 Exam
+do tool Pen
+key HOME
+size 1360 900
+do flag theme Light
+do shelf top
+key SHIFT
+shot 1360-light-top
+do shelf bottom
+key SHIFT
+shot 1360-light-bottom
+do shelf left
+key SHIFT
+shot 1360-light-left
+do shelf right
+key SHIFT
+shot 1360-light-right
+do flag theme Dark
+do shelf top
+key SHIFT
+shot 1360-dark-top
+do shelf bottom
+key SHIFT
+shot 1360-dark-bottom
+do shelf left
+key SHIFT
+shot 1360-dark-left
+do shelf right
+key SHIFT
+shot 1360-dark-right
+size 820 560
+do flag theme Light
+do shelf top
+key SHIFT
+shot 820-light-top
+do shelf bottom
+key SHIFT
+shot 820-light-bottom
+do shelf left
+key SHIFT
+shot 820-light-left
+do shelf right
+key SHIFT
+shot 820-light-right
+do flag theme Dark
+do shelf top
+key SHIFT
+shot 820-dark-top
+do shelf bottom
+key SHIFT
+shot 820-dark-bottom
+do shelf left
+key SHIFT
+shot 820-dark-left
+do shelf right
+key SHIFT
+shot 820-dark-right

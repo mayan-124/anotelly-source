@@ -1,0 +1,3 @@
+# id|name|what to say about it|networks|weights. The first is used until the user chooses.
+strong|Strong|Has seen the handwriting of hundreds more people. Best for most people.|strong.bin|strong.txt
+standard|Standard|Trained on a smaller open collection. Leaves more words as ink.|reader.bin|reader.txt

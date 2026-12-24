@@ -1,0 +1,309 @@
+-- Working store. The notebook file format (manifest + stroke blobs + op log) is stored inside
+-- these tables, so export is a straight copy of the same bytes.
+
+CREATE TABLE folder (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    -- Schema 3: parent folder (null = top level).
+    parent_id TEXT
+);
+
+CREATE TABLE notebook (
+    id TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL,
+    folder_id TEXT,
+    created_at INTEGER NOT NULL,
+    modified_at INTEGER NOT NULL,
+    page_count INTEGER NOT NULL,
+    -- Snapshot: manifest JSON (format v1) valid up to op_log.seq = snapshot_seq.
+    manifest TEXT NOT NULL,
+    snapshot_seq INTEGER NOT NULL,
+    cover BLOB,
+    -- Schema 3: copies of the notebook's tags (one per line) and favourite flag for the library,
+    -- and when it was last opened on this device (not part of the notebook).
+    tags TEXT NOT NULL DEFAULT '',
+    favorite INTEGER NOT NULL DEFAULT 0,
+    opened_at INTEGER NOT NULL DEFAULT 0,
+    -- Schema 4: a copy of the notebook's chosen cover for the library, '' for the default.
+    look TEXT NOT NULL DEFAULT ''
+);
+
+CREATE INDEX notebook_title ON notebook(title);
+
+CREATE TABLE page_blob (
+    notebook_id TEXT NOT NULL,
+    page_id TEXT NOT NULL,
+    strokes BLOB NOT NULL,
+    thumbnail BLOB,
+    PRIMARY KEY (notebook_id, page_id)
+);
+
+CREATE TABLE op_log (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    notebook_id TEXT NOT NULL,
+    device_id TEXT NOT NULL,
+    counter INTEGER NOT NULL,
+    ts INTEGER NOT NULL,
+    -- One framed entry (length + entry + CRC32) in the op log format.
+    frame BLOB NOT NULL
+);
+
+CREATE INDEX op_log_notebook ON op_log(notebook_id, seq);
+
+-- Files stored in a notebook (images), schema version 2. The bytes are also in the op log.
+CREATE TABLE asset (
+    notebook_id TEXT NOT NULL,
+    asset_id TEXT NOT NULL,
+    mime TEXT NOT NULL,
+    data BLOB NOT NULL,
+    PRIMARY KEY (notebook_id, asset_id)
+);
+
+-- Schema 5: where each piece of sound lies in the log; its bytes are not stored a second time.
+CREATE TABLE audio_ref (
+    notebook_id TEXT NOT NULL,
+    asset_id TEXT NOT NULL,
+    seq INTEGER NOT NULL,
+    PRIMARY KEY (notebook_id, asset_id)
+);
+
+-- Schema 5: the encrypted block of each locked notebook. The other tables hold nothing of it but its title.
+CREATE TABLE sealed (
+    notebook_id TEXT NOT NULL PRIMARY KEY,
+    data BLOB NOT NULL
+);
+
+CREATE TABLE setting (
+    key TEXT NOT NULL PRIMARY KEY,
+    value TEXT NOT NULL
+);
+
+-- Folders
+listFolders:
+SELECT * FROM folder ORDER BY name COLLATE NOCASE;
+
+insertFolder:
+INSERT INTO folder(id, name, created_at, parent_id) VALUES (?, ?, ?, ?);
+
+insertFolderIfMissing:
+INSERT OR IGNORE INTO folder(id, name, created_at, parent_id) VALUES (?, ?, ?, ?);
+
+setFolderParent:
+UPDATE folder SET parent_id = ? WHERE id = ?;
+
+listChildFolderIds:
+SELECT id FROM folder WHERE parent_id = ?;
+
+renameFolder:
+UPDATE folder SET name = ? WHERE id = ?;
+
+deleteFolder:
+DELETE FROM folder WHERE id = ?;
+
+-- Notebooks
+listNotebooks:
+SELECT id, title, folder_id, created_at, modified_at, page_count, tags, favorite, opened_at, look FROM notebook ORDER BY modified_at DESC;
+
+listNotebooksInFolder:
+SELECT id, title, folder_id, created_at, modified_at, page_count, tags, favorite, opened_at, look FROM notebook WHERE folder_id = ? ORDER BY modified_at DESC;
+
+listUnfiledNotebooks:
+SELECT id, title, folder_id, created_at, modified_at, page_count, tags, favorite, opened_at, look FROM notebook WHERE folder_id IS NULL ORDER BY modified_at DESC;
+
+searchTitles:
+SELECT id, title, folder_id, created_at, modified_at, page_count, tags, favorite, opened_at, look FROM notebook
+WHERE title LIKE ? ESCAPE '\' ORDER BY modified_at DESC;
+
+listFavorites:
+SELECT id, title, folder_id, created_at, modified_at, page_count, tags, favorite, opened_at, look FROM notebook WHERE favorite = 1 ORDER BY modified_at DESC;
+
+listRecent:
+SELECT id, title, folder_id, created_at, modified_at, page_count, tags, favorite, opened_at, look FROM notebook WHERE opened_at > 0 ORDER BY opened_at DESC LIMIT ?;
+
+setOpened:
+UPDATE notebook SET opened_at = ? WHERE id = ?;
+
+setTagsAndFavorite:
+UPDATE notebook SET tags = ?, favorite = ?, look = ? WHERE id = ?;
+
+-- What the due-count cache is valid for, without reading the manifest or the cover.
+listingStamp:
+SELECT modified_at, snapshot_seq FROM notebook WHERE id = ?;
+
+cardsSource:
+SELECT manifest, snapshot_seq FROM notebook WHERE id = ?;
+
+getNotebook:
+SELECT * FROM notebook WHERE id = ?;
+
+insertNotebook:
+INSERT INTO notebook(id, title, folder_id, created_at, modified_at, page_count, manifest, snapshot_seq)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+updateListing:
+UPDATE notebook SET title = ?, folder_id = ?, modified_at = ?, page_count = ?, tags = ?, favorite = ?, look = ? WHERE id = ?;
+
+updateSnapshot:
+UPDATE notebook SET manifest = ?, snapshot_seq = ? WHERE id = ?;
+
+-- A snapshot that only changed strokes leaves the manifest as it is.
+updateSnapshotSeq:
+UPDATE notebook SET snapshot_seq = ? WHERE id = ?;
+
+setCover:
+UPDATE notebook SET cover = ? WHERE id = ?;
+
+getCover:
+SELECT cover FROM notebook WHERE id = ?;
+
+setTitle:
+UPDATE notebook SET title = ?, modified_at = ? WHERE id = ?;
+
+setFolder:
+UPDATE notebook SET folder_id = ?, modified_at = ? WHERE id = ?;
+
+listNotebookIdsInFolder:
+SELECT id FROM notebook WHERE folder_id = ?;
+
+unfileNotebooks:
+UPDATE notebook SET folder_id = NULL WHERE folder_id = ?;
+
+deleteNotebook:
+DELETE FROM notebook WHERE id = ?;
+
+-- Pages
+pageIdsWithBlob:
+SELECT page_id FROM page_blob WHERE notebook_id = ?;
+
+getPageBlob:
+SELECT strokes FROM page_blob WHERE notebook_id = ? AND page_id = ?;
+
+pageBlobExists:
+SELECT 1 FROM page_blob WHERE notebook_id = ? AND page_id = ?;
+
+insertPage:
+INSERT INTO page_blob(notebook_id, page_id, strokes) VALUES (?, ?, ?);
+
+-- Two steps instead of an UPSERT: Android 8 ships SQLite 3.18, which has no ON CONFLICT DO UPDATE.
+insertPageIfMissing:
+INSERT OR IGNORE INTO page_blob(notebook_id, page_id, strokes) VALUES (?, ?, ?);
+
+updatePageStrokes:
+UPDATE page_blob SET strokes = ? WHERE notebook_id = ? AND page_id = ?;
+
+setThumbnail:
+UPDATE page_blob SET thumbnail = ? WHERE notebook_id = ? AND page_id = ?;
+
+getThumbnail:
+SELECT thumbnail FROM page_blob WHERE notebook_id = ? AND page_id = ?;
+
+deletePageBlob:
+DELETE FROM page_blob WHERE notebook_id = ? AND page_id = ?;
+
+deletePageBlobs:
+DELETE FROM page_blob WHERE notebook_id = ?;
+
+-- Operation log
+appendOp:
+INSERT INTO op_log(notebook_id, device_id, counter, ts, frame) VALUES (?, ?, ?, ?, ?);
+
+lastRowId:
+SELECT last_insert_rowid();
+
+opsAfter:
+SELECT seq, CAST(substr(frame, 1, 524288) AS BLOB) AS frame, length(frame) AS total FROM op_log WHERE notebook_id = ? AND seq > ? ORDER BY seq;
+
+-- The newest rows, newest first (history is rebuilt from the end of the log).
+opsTail:
+SELECT seq, CAST(substr(frame, 1, 524288) AS BLOB) AS frame, length(frame) AS total FROM op_log WHERE notebook_id = ? ORDER BY seq DESC LIMIT ?;
+
+maxSeq:
+SELECT MAX(seq) FROM op_log WHERE notebook_id = ?;
+
+-- Sizes of what one notebook holds, for the performance baseline and the notebook details.
+notebookSizes:
+SELECT
+    (SELECT COUNT(*) FROM op_log WHERE notebook_id = :id) AS log_entries,
+    (SELECT COALESCE(SUM(length(frame)), 0) FROM op_log WHERE notebook_id = :id) AS log_bytes,
+    (SELECT COALESCE(SUM(length(strokes)), 0) FROM page_blob WHERE notebook_id = :id) AS stroke_bytes,
+    (SELECT COALESCE(SUM(length(data)), 0) FROM asset WHERE notebook_id = :id) AS asset_bytes,
+    (SELECT COALESCE(length(manifest), 0) FROM notebook WHERE id = :id) AS manifest_bytes;
+
+maxCounter:
+SELECT MAX(counter) FROM op_log WHERE device_id = ?;
+
+deleteOps:
+DELETE FROM op_log WHERE notebook_id = ?;
+
+-- Assets
+assetIdsForNotebook:
+SELECT asset_id FROM asset WHERE notebook_id = ?;
+
+insertAssetIfMissing:
+INSERT OR IGNORE INTO asset(notebook_id, asset_id, mime, data) VALUES (?, ?, ?, ?);
+
+getAsset:
+SELECT mime, CAST(substr(data, 1, 524288) AS BLOB) AS first_part, length(data) AS total FROM asset WHERE notebook_id = ? AND asset_id = ?;
+
+-- Keep large photo assets and PutAsset log records below Android cursor window limits.
+assetPart:
+SELECT CAST(substr(data, :startAt, 524288) AS BLOB) FROM asset WHERE notebook_id = :book AND asset_id = :asset;
+
+framePart:
+SELECT CAST(substr(frame, :startAt, 524288) AS BLOB) FROM op_log WHERE seq = :number;
+
+deleteAssets:
+DELETE FROM asset WHERE notebook_id = ?;
+
+-- Sound
+insertAudioRef:
+INSERT OR REPLACE INTO audio_ref(notebook_id, asset_id, seq) VALUES (?, ?, ?);
+
+audioRefs:
+SELECT asset_id, seq FROM audio_ref WHERE notebook_id = ?;
+
+deleteAudioRefs:
+DELETE FROM audio_ref WHERE notebook_id = ?;
+
+frameHead:
+SELECT CAST(substr(frame, 1, 524288) AS BLOB) AS first_part, length(frame) AS total FROM op_log WHERE seq = ?;
+
+-- Locked notebooks
+putSealed:
+INSERT OR REPLACE INTO sealed(notebook_id, data) VALUES (?, ?);
+
+sealedHead:
+SELECT CAST(substr(data, 1, 524288) AS BLOB) AS first_part, length(data) AS total FROM sealed WHERE notebook_id = ?;
+
+sealedPart:
+SELECT CAST(substr(data, :startAt, 524288) AS BLOB) FROM sealed WHERE notebook_id = :book;
+
+sealedIds:
+SELECT notebook_id FROM sealed;
+
+deleteSealed:
+DELETE FROM sealed WHERE notebook_id = ?;
+
+setPageCount:
+UPDATE notebook SET page_count = ? WHERE id = ?;
+
+-- Entries of one notebook without their contents (sync asks which it has).
+opKeys:
+SELECT device_id, counter FROM op_log WHERE notebook_id = ?;
+
+maxTimestamp:
+SELECT MAX(ts) FROM op_log WHERE notebook_id = ?;
+
+-- Settings
+getSetting:
+SELECT value FROM setting WHERE key = ?;
+
+settingKeys:
+SELECT key FROM setting;
+
+putSetting:
+INSERT OR REPLACE INTO setting(key, value) VALUES (?, ?);
+
+deleteSetting:
+DELETE FROM setting WHERE key = ?;

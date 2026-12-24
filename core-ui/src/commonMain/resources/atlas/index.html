@@ -1,0 +1,6 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>3D atlas</title><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="atlas.css"></head>
+<body><canvas id="view" aria-label="3D model. Drag to turn, pinch or wheel to zoom, tap a part to learn its name."></canvas><svg id="lines" aria-hidden="true"></svg><div id="tags"></div>
+<div id="ui"></div><div id="busy" role="status"><i></i><span>Opening…</span></div><div id="note" role="status"></div><script type="module" src="atlas.js"></script></body></html>

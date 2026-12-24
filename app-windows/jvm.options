@@ -1,0 +1,9 @@
+# How the Windows app uses Java (docs/features/light-quiet-fast.md). One option per line; used by the installer, the run and measuring scripts.
+# The simple collector: no helper threads, smallest footprint. What the app keeps is small, so its pauses are too.
+-XX:+UseSerialGC
+-XX:+UseCompactObjectHeaders
+# Start small, never take more than this, and give memory back soon.
+-Xms24m
+-Xmx1536m
+-XX:MinHeapFreeRatio=15
+-XX:MaxHeapFreeRatio=30

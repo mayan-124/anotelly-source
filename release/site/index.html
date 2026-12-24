@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anotelly: a handwriting notebook for Android and Windows</title>
+<meta name="description" content="Write by hand on your tablet or PC. Free, no account, your notes stay on your device.">
+<link rel="icon" href="img/icon.png">
+<style>
+@font-face { font-family: Hand; src: url(img/Kalam-Bold.ttf); font-weight: 700; font-display: swap; }
+@font-face { font-family: Hand; src: url(img/Kalam-Regular.ttf); font-weight: 400; font-display: swap; }
+:root { --paper: #fbfcfe; --card: #fff; --text: #172036; --soft: #566079; --ink: #2140a8; --rule: #dfe6f5; --margin: #e4586c; --mark: #ffe45c; }
+@media (prefers-color-scheme: dark) { :root { --paper: #12151d; --card: #1b202b; --text: #eef1f8; --soft: #a7b0c4; --ink: #93abff; --rule: #222938; --margin: #c9546a; --mark: #6d5c00; } }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--paper) repeating-linear-gradient(transparent 0 31px, var(--rule) 31px 32px); color: var(--text); font: 17px/32px system-ui, "Segoe UI", Roboto, sans-serif; }
+body::before { content: ""; position: fixed; inset: 0 auto 0 max(12px, calc(50% - 540px)); width: 2px; background: var(--margin); opacity: .6; }
+main { max-width: 1000px; margin: 0 auto; padding: 0 28px 0 44px; }
+h1, h2 { font-family: Hand, cursive; color: var(--ink); line-height: 1.15; text-wrap: balance; }
+h1 { font-size: clamp(40px, 7vw, 68px); }
+h2 { font-size: 34px; margin: 96px 0 32px; }
+a { color: var(--ink); }
+a:focus-visible { outline: 3px solid var(--margin); outline-offset: 3px; }
+header { display: flex; align-items: center; gap: 12px; padding: 32px 0 64px; font: 700 26px/1 Hand, cursive; }
+header img { width: 44px; height: 44px; border-radius: 10px; }
+.lead { max-width: 34em; margin: 24px 0 32px; font-size: 20px; }
+.marked { background: linear-gradient(transparent 58%, var(--mark) 58% 90%, transparent 90%); }
+.get { display: flex; flex-wrap: wrap; gap: 16px; }
+.get a { display: block; padding: 12px 24px; border: 2px solid var(--ink); border-radius: 14px; background: var(--card); text-decoration: none; font-weight: 600; line-height: 24px; }
+.get a small { display: block; font-weight: 400; color: var(--soft); }
+.get a.yours { background: var(--ink); color: var(--paper); order: -1; }
+.get a.yours small { color: inherit; opacity: .85; }
+.note { color: var(--soft); margin-top: 16px; font-size: 15px; }
+figure { margin: 64px 0 0; }
+figure img { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--rule); box-shadow: 0 24px 60px -30px rgb(20 30 70 / .45); }
+figcaption { margin-top: 16px; font: 400 19px/32px Hand, cursive; color: var(--soft); }
+dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 32px 48px; }
+dt { font: 700 23px/32px Hand, cursive; color: var(--ink); }
+ol { padding-left: 1.3em; max-width: 36em; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 48px; }
+h3 { font-size: 19px; }
+footer { margin-top: 96px; padding-bottom: 64px; color: var(--soft); font-size: 15px; }
+.stroke { display: block; width: min(430px, 90%); height: 34px; margin-top: 4px; overflow: visible; }
+.stroke path { fill: none; stroke: var(--margin); stroke-width: 4; stroke-linecap: round; }
+.pad { margin-top: 96px; }
+.pad h2 { margin: 0 0 8px; }
+.sheet { position: relative; margin-top: 24px; border: 1px solid var(--rule); border-radius: 14px; background: var(--card); box-shadow: 0 24px 60px -30px rgb(20 30 70 / .45); }
+canvas { display: block; width: 100%; height: 300px; border-radius: 14px; cursor: crosshair; touch-action: none; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 16px; border-top: 1px solid var(--rule); }
+.tools button { font: inherit; font-size: 15px; line-height: 24px; color: var(--text); background: none; border: 2px solid var(--rule); border-radius: 99px; padding: 4px 16px; cursor: pointer; transition: transform .15s, border-color .15s; }
+.tools button:hover { transform: translateY(-2px); }
+.tools button:focus-visible { outline: 3px solid var(--margin); outline-offset: 3px; }
+.tools button[aria-pressed="true"] { border-color: var(--ink); }
+.tools i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; }
+.tools #clear { margin-left: auto; }
+.get a { transition: transform .18s, box-shadow .18s; }
+.get a:hover { transform: translateY(-4px) rotate(-.6deg); box-shadow: 0 14px 24px -14px rgb(20 30 70 / .5); }
+figure img { transition: transform .5s cubic-bezier(.2,.8,.2,1); }
+@media (hover: hover) { figure img:hover { transform: perspective(1400px) rotateX(2deg) scale(1.015); } }
+@media (prefers-reduced-motion: no-preference) {
+  header img { animation: drop .7s cubic-bezier(.3,1.6,.5,1) both; }
+  h1 .line { display: inline-block; animation: write 1.1s steps(22) both; }
+  h1 .line.second { animation-delay: 1.1s; }
+  .marked { background-size: 0 100%; background-repeat: no-repeat; animation: swipe .7s ease-out 2.2s forwards; }
+  .stroke path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw .9s ease-in-out 2.6s forwards; }
+  .lead, .get, .note { animation: rise .8s ease-out .5s both; }
+  .js .reveal { opacity: 0; transform: translateY(36px) rotate(.5deg); transition: opacity .7s ease-out, transform .7s cubic-bezier(.2,.9,.3,1.2); transition-delay: var(--wait, 0s); }
+  .js .reveal.in { opacity: 1; transform: none; }
+  .js dt { background: linear-gradient(var(--mark), var(--mark)) no-repeat 0 88% / 0 9px; width: fit-content; transition: background-size .8s ease-out .4s; }
+  .js .in dt { background-size: 100% 9px; }
+}
+@keyframes write { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% -4% -20% 0); } }
+@keyframes swipe { to { background-size: 100% 100%; } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+@keyframes drop { from { opacity: 0; transform: translateY(-40px) rotate(-30deg); } }
+</style>
+</head>
+<body>
+<main>
+<header><img src="img/icon.png" alt="">Anotelly</header>
+<h1><span class="line">Write it <span class="marked">by hand</span>.</span><br><span class="line second">Find it later.</span></h1>
+<svg class="stroke" viewBox="0 0 430 34" aria-hidden="true"><path pathLength="1" d="M4 22 C 80 8, 170 30, 252 17 S 372 8, 396 16 c 14 6 -6 16 -16 8 c -10 -10 14 -18 46 -14"/></svg>
+<p class="lead">A notebook for your Android tablet and Windows PC. Pens that feel like pens, PDFs you can write on, and no account.</p>
+<div class="get">
+  <a id="android" href="https://github.com/mayan-124/anotelly-download/releases/latest/download/Anotelly-android.apk">Download for Android<small>Android 8 or newer</small></a>
+  <a id="windows" href="https://github.com/mayan-124/anotelly-download/releases/latest/download/Anotelly-windows.exe">Download for Windows<small>64-bit PC</small></a>
+</div>
+<p class="note">Free early version. Older 32-bit Android device? <a href="https://github.com/mayan-124/anotelly-download/releases/latest/download/Anotelly-android-32bit.apk">Get this file instead</a>.</p>
+
+<figure class="reveal"><img src="img/library.png" width="1360" height="860" alt="The Anotelly library with several notebooks"><figcaption>Your shelf of notebooks.</figcaption></figure>
+
+<section class="pad reveal">
+  <h2>Try the pen</h2>
+  <p>Write or draw below with your mouse, finger or pen.</p>
+  <div class="sheet">
+    <canvas id="ink" aria-label="A blank page you can draw on"></canvas>
+    <div class="tools">
+      <button type="button" data-c="ink" aria-pressed="true"><i style="background:var(--ink)"></i>Blue</button>
+      <button type="button" data-c="margin" aria-pressed="false"><i style="background:var(--margin)"></i>Red</button>
+      <button type="button" data-c="mark" aria-pressed="false"><i style="background:var(--mark)"></i>Highlighter</button>
+      <button type="button" id="clear">Clear</button>
+    </div>
+  </div>
+</section>
+
+<h2 class="reveal">What you can do</h2>
+<dl>
+  <div class="reveal" style="--wait:0.00s"><dt>Write and draw</dt><dd>Pens, highlighters, shapes, a lasso, and erasers that do what you expect.</dd></div>
+  <div class="reveal" style="--wait:0.12s"><dt>Neat handwriting</dt><dd>Turn your writing into tidy text while you write, and undo to get your ink back.</dd></div>
+  <div class="reveal" style="--wait:0.24s"><dt>Mark up PDFs</dt><dd>Open a PDF, write on it, search its words and save it again.</dd></div>
+  <div class="reveal" style="--wait:0.00s"><dt>Study</dt><dd>Flashcards, hiding tape, a study plan, and a 3D atlas of the body and more.</dd></div>
+  <div class="reveal" style="--wait:0.12s"><dt>Record</dt><dd>Record sound while you write and play it back later.</dd></div>
+  <div class="reveal" style="--wait:0.24s"><dt>Keep it yours</dt><dd>Notes stay on your device. Lock a notebook, back up, or sync between your own devices.</dd></div>
+</dl>
+
+<figure class="reveal"><img src="img/writing.png" width="1360" height="860" alt="A notebook page with the pen toolbar in Anotelly"><figcaption>The writing screen: your page, and only the tools you need.</figcaption></figure>
+
+<h2 class="reveal">How to install</h2>
+<div class="two reveal">
+  <div><h3>Android</h3><ol><li>Download the file and open it.</li><li>Android asks you to allow installs from your browser. Allow it.</li><li>Tap Install.</li></ol></div>
+  <div><h3>Windows</h3><ol><li>Download the file and open it.</li><li>If Windows says it protected your PC, choose More info, then Run anyway.</li><li>Follow the installer.</li></ol></div>
+</div>
+
+<footer>
+  This is an early version, so turn on backup in Settings.<br>
+  <a href="https://github.com/mayan-124/anotelly-download/blob/main/PRIVACY.md">Privacy</a> ·
+  <a href="https://github.com/mayan-124/anotelly-download/blob/main/LICENSES.md">Licences and credits</a> ·
+  <a href="https://github.com/mayan-124/anotelly-download/issues">Report a problem</a>
+</footer>
+</main>
+<script>
+const a = navigator.userAgent, mine = /Android/.test(a) ? 'android' : /Windows/.test(a) ? 'windows' : null;
+if (mine) document.getElementById(mine).classList.add('yours');
+
+// Things slide into place as they are scrolled to.
+if ('IntersectionObserver' in window) {
+  document.documentElement.classList.add('js');
+  const seen = new IntersectionObserver(all => all.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); } }), { threshold: .12 });
+  document.querySelectorAll('.reveal').forEach(e => seen.observe(e));
+}
+
+// The try-it page. It first writes a line by itself, until the visitor takes the pen.
+const pad = document.getElementById('ink'), g = pad.getContext('2d');
+let strokes = [], now = null, colour = 'ink', demo = 0;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue('--' + n);
+function line(t, from) {
+  g.strokeStyle = css(t.c); g.lineCap = g.lineJoin = 'round'; g.globalAlpha = t.c === 'mark' ? .55 : 1;
+  if (t.c === 'mark') { g.lineWidth = 20; g.beginPath(); t.p.forEach((q, i) => i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); g.stroke(); }
+  else for (let i = Math.max(1, from); i < t.p.length; i++) { const a = t.p[i - 1], b = t.p[i]; g.lineWidth = 1.5 + b.f * 4; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); }
+  g.globalAlpha = 1;
+}
+function redraw() { g.clearRect(0, 0, pad.width, pad.height); strokes.forEach(t => line(t, 1)); }
+function size() { const r = pad.getBoundingClientRect(), k = devicePixelRatio || 1; pad.width = r.width * k; pad.height = r.height * k; g.setTransform(k, 0, 0, k, 0, 0); redraw(); }
+new ResizeObserver(size).observe(pad);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw);
+const point = e => { const r = pad.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, f: e.pointerType === 'pen' ? e.pressure : .5 }; };
+function stopDemo() { if (demo >= 0) { demo = -1; strokes = []; redraw(); } }
+pad.addEventListener('pointerdown', e => { if (e.button) return; stopDemo(); pad.setPointerCapture(e.pointerId); now = { c: colour, p: [point(e), point(e)] }; now.p[1].x += .1; strokes.push(now); redraw(); });
+pad.addEventListener('pointermove', e => { if (!now) return; now.p.push(point(e)); if (now.c === 'mark') redraw(); else line(now, now.p.length - 1); });
+['pointerup', 'pointercancel'].forEach(n => pad.addEventListener(n, () => now = null));
+document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { colour = b.dataset.c; document.querySelectorAll('[data-c]').forEach(o => o.setAttribute('aria-pressed', o === b)); });
+document.getElementById('clear').onclick = () => { demo = -1; strokes = []; redraw(); };
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) new IntersectionObserver((all, me) => {
+  if (!all[0].isIntersecting || demo) return; me.disconnect();
+  // A looping line, like practising handwriting.
+  const w = pad.clientWidth, t = { c: 'ink', p: [] }, steps = 260; strokes.push(t);
+  (function step() {
+    if (demo < 0) return;
+    for (let k = 0; k < 3 && demo <= steps; k++, demo++) { const u = demo / steps * Math.PI * 12; t.p.push({ x: w * .08 + demo / steps * w * .8 + Math.sin(u) * 18, y: 150 - Math.cos(u) * (34 + 14 * Math.sin(u / 3)), f: .35 + .3 * Math.sin(u) }); line(t, t.p.length - 1); }
+    if (demo <= steps) requestAnimationFrame(step);
+  })();
+}, { threshold: .6 }).observe(pad);
+</script>
+</body>
+</html>

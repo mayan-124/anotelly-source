@@ -1,0 +1,438 @@
+size 1360 900
+do library
+shot n/lib-01-empty
+dump n/lib-01-empty
+do notebook Maths lecture
+do scribble
+do flag fingerDraws false
+do library
+do notebook Chemistry notes
+do scribble
+do flag fingerDraws false
+do library
+do pdf
+do library
+shot n/lib-02-notebooks
+dump n/lib-02-notebooks
+click 1267 849
+shot n/lib-03-new-notebook-dialog
+dump n/lib-03-new-notebook-dialog
+key ESC
+click 60 244
+shot n/lib-04-new-folder-dialog
+dump n/lib-04-new-folder-dialog
+click 670 452
+type Maths
+click 778 530
+shot n/lib-05-folder-created
+dump n/lib-05-folder-created
+click 156 536
+shot n/lib-06-card-menu
+dump n/lib-06-card-menu
+key ESC
+rclick 100 400
+shot n/lib-07-card-right-click
+key ESC
+click 1141 64
+shot n/lib-08-focus-dialog
+dump n/lib-08-focus-dialog
+key ESC
+click 680 128
+type chem
+shot n/lib-09-search
+do flag theme Light
+shot n/lib-10-light
+do flag theme Dark
+shot n/lib-11-dark
+do flag theme System
+do settings
+shot n/set-01
+dump n/set-01
+wheel 400 500 8
+shot n/set-02
+dump n/set-02
+wheel 400 500 8
+shot n/set-03
+wheel 400 500 8
+shot n/set-04
+do flag theme Light
+wheel 400 500 -40
+shot n/set-05-light
+do flag theme System
+do library
+do notebook Audit notebook
+do scribble
+do flag fingerDraws false
+do tool Pen
+shot n/nb-01-default
+dump n/nb-01-default
+move 310 56
+wait 1800
+shot n/nb-02-hover-undo
+rclick 700 400
+shot n/nb-03-right-click-page
+move 700 700
+do tool Pen
+hscroll 600 106 -40
+dump n/row-Pen
+strip n/row-Pen-0
+hscroll 600 106 4
+strip n/row-Pen-1
+hscroll 600 106 4
+strip n/row-Pen-2
+hscroll 600 106 4
+strip n/row-Pen-3
+hscroll 600 106 4
+strip n/row-Pen-4
+hscroll 600 106 4
+do tool Highlighter
+hscroll 600 106 -40
+dump n/row-Highlighter
+strip n/row-Highlighter-0
+hscroll 600 106 4
+strip n/row-Highlighter-1
+hscroll 600 106 4
+strip n/row-Highlighter-2
+hscroll 600 106 4
+strip n/row-Highlighter-3
+hscroll 600 106 4
+strip n/row-Highlighter-4
+hscroll 600 106 4
+do tool Eraser
+hscroll 600 106 -40
+dump n/row-Eraser
+strip n/row-Eraser-0
+hscroll 600 106 4
+strip n/row-Eraser-1
+hscroll 600 106 4
+strip n/row-Eraser-2
+hscroll 600 106 4
+strip n/row-Eraser-3
+hscroll 600 106 4
+strip n/row-Eraser-4
+hscroll 600 106 4
+do tool Laser
+hscroll 600 106 -40
+dump n/row-Laser
+strip n/row-Laser-0
+hscroll 600 106 4
+strip n/row-Laser-1
+hscroll 600 106 4
+strip n/row-Laser-2
+hscroll 600 106 4
+strip n/row-Laser-3
+hscroll 600 106 4
+strip n/row-Laser-4
+hscroll 600 106 4
+do tool Lasso
+hscroll 600 106 -40
+dump n/row-Lasso
+strip n/row-Lasso-0
+hscroll 600 106 4
+strip n/row-Lasso-1
+hscroll 600 106 4
+strip n/row-Lasso-2
+hscroll 600 106 4
+strip n/row-Lasso-3
+hscroll 600 106 4
+strip n/row-Lasso-4
+hscroll 600 106 4
+do tool Shape
+hscroll 600 106 -40
+dump n/row-Shape
+strip n/row-Shape-0
+hscroll 600 106 4
+strip n/row-Shape-1
+hscroll 600 106 4
+strip n/row-Shape-2
+hscroll 600 106 4
+strip n/row-Shape-3
+hscroll 600 106 4
+strip n/row-Shape-4
+hscroll 600 106 4
+do tool Bucket
+hscroll 600 106 -40
+dump n/row-Bucket
+strip n/row-Bucket-0
+hscroll 600 106 4
+strip n/row-Bucket-1
+hscroll 600 106 4
+strip n/row-Bucket-2
+hscroll 600 106 4
+strip n/row-Bucket-3
+hscroll 600 106 4
+strip n/row-Bucket-4
+hscroll 600 106 4
+do tool Tape
+hscroll 600 106 -40
+dump n/row-Tape
+strip n/row-Tape-0
+hscroll 600 106 4
+strip n/row-Tape-1
+hscroll 600 106 4
+strip n/row-Tape-2
+hscroll 600 106 4
+strip n/row-Tape-3
+hscroll 600 106 4
+strip n/row-Tape-4
+hscroll 600 106 4
+do tool Card
+hscroll 600 106 -40
+dump n/row-Card
+strip n/row-Card-0
+hscroll 600 106 4
+strip n/row-Card-1
+hscroll 600 106 4
+strip n/row-Card-2
+hscroll 600 106 4
+strip n/row-Card-3
+hscroll 600 106 4
+strip n/row-Card-4
+hscroll 600 106 4
+do tool Text
+hscroll 600 106 -40
+dump n/row-Text
+strip n/row-Text-0
+hscroll 600 106 4
+strip n/row-Text-1
+hscroll 600 106 4
+strip n/row-Text-2
+hscroll 600 106 4
+strip n/row-Text-3
+hscroll 600 106 4
+strip n/row-Text-4
+hscroll 600 106 4
+do tool Image
+hscroll 600 106 -40
+dump n/row-Image
+strip n/row-Image-0
+hscroll 600 106 4
+strip n/row-Image-1
+hscroll 600 106 4
+strip n/row-Image-2
+hscroll 600 106 4
+strip n/row-Image-3
+hscroll 600 106 4
+strip n/row-Image-4
+hscroll 600 106 4
+do tool Sticker
+hscroll 600 106 -40
+dump n/row-Sticker
+strip n/row-Sticker-0
+hscroll 600 106 4
+strip n/row-Sticker-1
+hscroll 600 106 4
+strip n/row-Sticker-2
+hscroll 600 106 4
+strip n/row-Sticker-3
+hscroll 600 106 4
+strip n/row-Sticker-4
+hscroll 600 106 4
+do tool Eyedropper
+hscroll 600 106 -40
+dump n/row-Eyedropper
+strip n/row-Eyedropper-0
+hscroll 600 106 4
+strip n/row-Eyedropper-1
+hscroll 600 106 4
+strip n/row-Eyedropper-2
+hscroll 600 106 4
+strip n/row-Eyedropper-3
+hscroll 600 106 4
+strip n/row-Eyedropper-4
+hscroll 600 106 4
+do tool Pen
+hscroll 600 106 -40
+hscroll 600 106 4
+click 1042 106
+shot n/pop-01-brushes-menu
+click 20 870
+click 1135 106
+shot n/pop-02-width-menu
+dump n/pop-02-width-menu
+click 20 870
+click 1225 106
+shot n/pop-03-pen-settings-basic
+dump n/pop-03-pen-settings-basic
+wheel 640 500 10
+shot n/pop-04-pen-settings-basic-2
+do flag penSettingsFor ink.pen
+click 878 80
+shot n/pop-05-pen-settings-advanced
+dump n/pop-05-pen-settings-advanced
+wheel 640 500 10
+shot n/pop-06-pen-settings-advanced-2
+wheel 640 500 10
+shot n/pop-07-pen-settings-advanced-3
+do flag penSettingsFor null
+hscroll 600 106 30
+click 178 106
+shot n/pop-08-beautify-menu
+dump n/pop-08-beautify-menu
+click 20 870
+do flag colorPickerOpen true
+shot n/pop-09-colour-dialog
+dump n/pop-09-colour-dialog
+click 886 228
+shot n/pop-10-colour-custom
+do flag colorPickerOpen false
+do pen stamp.pencil
+do flag penSettingsFor stamp.pencil
+shot n/pop-11-stamp-settings
+dump n/pop-11-stamp-settings
+wheel 640 500 10
+shot n/pop-12-stamp-settings-2
+wheel 640 500 10
+shot n/pop-13-stamp-settings-3
+do flag penSettingsFor null
+do pen pen
+do tool Eraser
+hscroll 600 106 -40
+hscroll 600 106 4
+click 1053 106
+shot n/pop-14-eraser-advanced
+dump n/pop-14-eraser-advanced
+click 20 870
+click 646 106
+shot n/pop-15-eraser-size
+click 20 870
+do tool Laser
+hscroll 600 106 -40
+hscroll 600 106 4
+click 843 106
+shot n/pop-16-laser-advanced
+click 20 870
+do lasso
+shot n/sel-01-lasso-selected
+dump n/sel-01-lasso-selected
+hscroll 600 106 30
+shot n/sel-02-selection-actions
+dump n/sel-02-selection-actions
+do flag sendToPage true
+shot n/sel-03-move-to-page-dialog
+click 20 870
+do beautify
+shot n/sel-04-beautify-dialog
+dump n/sel-04-beautify-dialog
+click 20 870
+do tool Text
+click 700 600
+shot n/obj-01-text-dialog
+dump n/obj-01-text-dialog
+click 20 870
+do tool Shape
+do drag 0.62 0.30 0.80 0.30 0.80 0.42 0.62 0.42 0.62 0.30
+shot n/obj-02-shape-drawn
+do tool Tape
+do drag 0.20 0.70 0.50 0.74
+click 400 650
+shot n/obj-03-tape-selected
+do tool Sticker
+click 900 700
+shot n/obj-04-sticker-placed
+do flag quiet true
+shot n/obj-05-quiet-mode
+dump n/obj-05-quiet-mode
+do flag quiet false
+click 434 56
+shot n/panel-01-history
+dump n/panel-01-history
+click 20 870
+do flag pagesOpen true
+shot n/panel-02-pages
+dump n/panel-02-pages
+click 1192 350
+shot n/panel-03-pages-select
+dump n/panel-03-pages-select
+click 1192 350
+do flag pagesOpen true
+click 110 574
+shot n/panel-04-pages-insert-page
+click 20 870
+do flag pagesOpen true
+click 216 574
+shot n/panel-05-pages-add-at-end
+click 20 870
+do flag pagesOpen true
+click 330 574
+shot n/panel-06-pages-paper
+click 20 870
+do flag pagesOpen true
+click 452 574
+shot n/panel-07-pages-size
+click 20 870
+do flag pagesOpen true
+click 566 574
+shot n/panel-08-pages-insert-from
+click 20 870
+do flag pagesOpen false
+click 650 56
+shot n/panel-09-bookmarks-button
+dump n/panel-09-bookmarks-button
+click 20 870
+click 796 56
+shot n/panel-10-flashcards
+dump n/panel-10-flashcards
+click 20 870
+click 925 56
+shot n/panel-11-recall
+dump n/panel-11-recall
+click 20 870
+click 990 56
+shot n/panel-12-export
+dump n/panel-12-export
+click 20 870
+click 1110 56
+shot n/panel-13-zoom-menu
+dump n/panel-13-zoom-menu
+click 20 870
+click 1275 56
+shot n/panel-14-go-to-page
+dump n/panel-14-go-to-page
+click 20 870
+click 148 56
+shot n/panel-15-rename
+dump n/panel-15-rename
+click 20 870
+click 250 56
+shot n/panel-16-focus-timer
+dump n/panel-16-focus-timer
+click 20 870
+do tool Pen
+hscroll 600 106 -40
+hscroll 600 106 30
+click 320 106
+shot n/pop-17-favourite-saved
+dump n/pop-17-favourite-saved
+do flag theme Light
+shot n/nb-04-light
+dump n/nb-04-light
+do flag penSettingsFor ink.pen
+shot n/pop-18-pen-settings-light
+do flag penSettingsFor null
+do flag theme System
+do pdf
+shot n/pdf-01-notebook
+dump n/pdf-01-notebook
+do flag fingerDraws false
+do tool PdfText
+do mousedrag 0.30 0.20 0.60 0.22
+shot n/pdf-02-select-text
+dump n/pdf-02-select-text
+do tool Cover
+shot n/pdf-03-cover-retype
+dump n/pdf-03-cover-retype
+do tool Pen
+do flag pdfPanel Search
+shot n/pdf-04-search-bar
+dump n/pdf-04-search-bar
+do flag pdfPanel null
+do flag pdfPanel Outline
+shot n/pdf-05-contents-outline
+dump n/pdf-05-contents-outline
+do flag pdfPanel Bookmarks
+shot n/pdf-06-contents-bookmarks
+do flag pdfPanel null
+click 434 56
+key ESC
+shot n/esc-01-history-then-esc

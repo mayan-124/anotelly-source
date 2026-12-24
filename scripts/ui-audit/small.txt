@@ -1,0 +1,101 @@
+size 820 560
+do library
+shot s/lib-01-empty
+do notebook Maths lecture
+do scribble
+do flag fingerDraws false
+do library
+do pdf
+do library
+shot s/lib-02-notebooks
+click 640 530
+shot s/lib-03-new-notebook-dialog
+key ESC
+do settings
+shot s/set-01
+wheel 400 400 8
+shot s/set-02
+do library
+do notebook Audit notebook
+do scribble
+do flag fingerDraws false
+shot s/nb-01-default
+dump s/nb-01-default
+do tool Pen
+hscroll 400 98 -40
+shot s/row-Pen
+dump s/row-Pen
+do tool Highlighter
+hscroll 400 98 -40
+shot s/row-Highlighter
+do tool Eraser
+hscroll 400 98 -40
+shot s/row-Eraser
+do tool Laser
+hscroll 400 98 -40
+shot s/row-Laser
+do tool Lasso
+hscroll 400 98 -40
+shot s/row-Lasso
+do tool Shape
+hscroll 400 98 -40
+shot s/row-Shape
+dump s/row-Shape
+do tool Bucket
+hscroll 400 98 -40
+shot s/row-Bucket
+do tool Tape
+hscroll 400 98 -40
+shot s/row-Tape
+do tool Card
+hscroll 400 98 -40
+shot s/row-Card
+do tool Text
+hscroll 400 98 -40
+shot s/row-Text
+do tool Image
+hscroll 400 98 -40
+shot s/row-Image
+do tool Sticker
+hscroll 400 98 -40
+shot s/row-Sticker
+do tool Eyedropper
+hscroll 400 98 -40
+shot s/row-Eyedropper
+do tool Pen
+do flag colorPickerOpen true
+shot s/panel-colour-dialog
+do flag colorPickerOpen false
+do flag penSettingsFor ink.pen
+shot s/panel-pen-settings
+do flag penSettingsFor null
+do flag pagesOpen true
+shot s/panel-pages
+do flag pagesOpen false
+do flag historyOpen true
+shot s/panel-history
+do flag historyOpen false
+do flag recallOpen true
+shot s/panel-recall
+do flag recallOpen false
+do flag cardsOpen true
+shot s/panel-flashcards
+do flag cardsOpen false
+do flag goToPageOpen true
+shot s/panel-go-to-page
+do flag goToPageOpen false
+do lasso
+shot s/sel-01-lasso-selected
+do beautify
+shot s/sel-02-beautify-dialog
+click 20 540
+do flag quiet true
+shot s/obj-quiet-mode
+do flag quiet false
+size 600 500
+shot s/nb-02-very-small
+dump s/nb-02-very-small
+size 820 560
+do pdf
+shot s/pdf-01-notebook
+dump s/pdf-01-notebook

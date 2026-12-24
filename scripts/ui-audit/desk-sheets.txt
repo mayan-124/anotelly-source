@@ -1,0 +1,94 @@
+# UI-D3a captures. Run: .\scripts\ui-audit\run-desk-sheets.ps1
+size 1360 900
+do notebook Desk demo
+do shelf bottom
+do tool Pen
+do scribble
+do addpage
+do addpage
+do addpage
+do bookmark 2 Exam
+key HOME
+wait 600
+size 1360 900
+do flag theme Light
+do menu more
+key SHIFT
+shot 1360-more
+do menu close
+do tool Lasso
+do select ink
+do bar transform
+key SHIFT
+shot 1360-selection
+do bar none
+do select none
+do tool Pen
+do flag pagesOpen true
+wait 800
+key SHIFT
+shot 1360-pages
+do flag pagesOpen false
+do flag exportOpen true
+key SHIFT
+shot 1360-share
+do flag exportOpen false
+wait 300
+key CTRL+K
+wait 600
+key SHIFT
+shot 1360-palette
+key ESC
+wait 400
+size 820 560
+do flag theme Light
+do menu more
+key SHIFT
+shot 820-more
+do menu close
+do tool Lasso
+do select ink
+do bar transform
+key SHIFT
+shot 820-selection
+do bar none
+do select none
+do tool Pen
+do flag pagesOpen true
+wait 800
+key SHIFT
+shot 820-pages
+do flag pagesOpen false
+do flag exportOpen true
+key SHIFT
+shot 820-share
+do flag exportOpen false
+wait 300
+key CTRL+K
+wait 600
+key SHIFT
+shot 820-palette
+key ESC
+wait 400
+do library
+do pdf
+do shelf bottom
+do tool Pen
+size 1360 900
+do flag pdfPanel Search
+wait 900
+key CTRL+A
+type page
+wait 1500
+shot 1360-find
+do flag pdfPanel null
+wait 400
+size 820 560
+do flag pdfPanel Search
+wait 900
+key CTRL+A
+type page
+wait 1500
+shot 820-find
+do flag pdfPanel null
+wait 400

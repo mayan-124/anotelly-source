@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_recording">Aufnahme</string>
+    <string name="recording_now">Ton wird aufgenommen</string>
+    <string name="biometric_title">Gesperrtes Notizbuch öffnen</string>
+    <string name="biometric_passcode">Passcode verwenden</string>
+    <string name="channel_study">Lernplan</string>
+    <string name="study_today">Dein Lernplan für heute</string>
+    <string name="quick_note">Schnelle Notiz</string>
+    <string name="quick_note_long">Schnelle Notiz beginnen</string>
+</resources>

@@ -1,0 +1,12 @@
+-- Database schema 4 -> 5: where each piece of sound lies in the log (its bytes are not stored a second time),
+-- and the encrypted block of each locked notebook.
+CREATE TABLE IF NOT EXISTS audio_ref (
+    notebook_id TEXT NOT NULL,
+    asset_id TEXT NOT NULL,
+    seq INTEGER NOT NULL,
+    PRIMARY KEY (notebook_id, asset_id)
+);
+CREATE TABLE IF NOT EXISTS sealed (
+    notebook_id TEXT NOT NULL PRIMARY KEY,
+    data BLOB NOT NULL
+);

@@ -1,0 +1,1 @@
+allprojects { afterEvaluate { if (path == ":app-windows") { tasks.register("printTestCp") { dependsOn("testClasses"); def cp = tasks.named("test").get().classpath; doLast { new File(rootDir, "build/testcp.arg").text = '-cp "' + cp.asPath.replace('\\','/') + '"' } } } } }

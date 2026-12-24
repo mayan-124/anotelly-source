@@ -1,0 +1,24 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+captures/
+.externalNativeBuild/
+.cxx/
+tablet-report.txt
+
+# Local desk-shell working files, not part of the repo
+docs/desk-shell-prompt.md
+docs/images/desk-default.zip
+docs/images/desk-mockups/
+docs/images/desk-verify.zip
+
+# The owner's signing key never goes into the repo
+keystore.properties
+*.jks
+*.keystore
+
+# Signed files made for handing out
+release/out/

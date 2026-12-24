@@ -1,0 +1,2 @@
+-- Database schema 3 -> 4: the chosen cover, copied from the notebook for the library.
+ALTER TABLE notebook ADD COLUMN look TEXT NOT NULL DEFAULT '';

@@ -1,0 +1,95 @@
+# UI-D2b tray captures. Run: .\scripts\ui-audit\run-desk-trays.ps1
+size 1360 900
+do notebook Desk demo
+do tool Pen
+do scribble
+do tool Pen
+key HOME
+size 1360 900
+do flag theme Light
+do popover none
+do shelf bottom
+do tool Shape
+do popover shape
+key SHIFT
+shot 1360-shapes-bottom
+do popover none
+do shelf bottom
+do tool Text
+do popover text
+key SHIFT
+shot 1360-text-bottom
+do popover none
+do shelf bottom
+do tool Pen
+do popover insert
+key SHIFT
+shot 1360-insert-bottom
+do popover none
+do shelf bottom
+do tool Bucket
+do popover fill
+key SHIFT
+shot 1360-moretools-bottom
+do popover none
+do shelf left
+do tool Shape
+do popover shape
+key SHIFT
+shot 1360-shapes-left
+do popover none
+do shelf left
+do tool Text
+do popover text
+key SHIFT
+shot 1360-text-left
+do popover none
+do shelf left
+do tool Pen
+do popover insert
+key SHIFT
+shot 1360-insert-left
+do popover none
+do shelf left
+do tool Bucket
+do popover fill
+key SHIFT
+shot 1360-moretools-left
+do popover none
+do shelf bottom
+do tool Pen
+do popover pen
+key SHIFT
+shot 1360-pen-bottom
+size 820 560
+do popover none
+do shelf top
+do tool Shape
+do popover shape
+key SHIFT
+shot 820-shapes-top
+do popover none
+do shelf top
+do tool Text
+do popover text
+key SHIFT
+shot 820-text-top
+do popover none
+do shelf right
+do tool Shape
+do popover shape
+key SHIFT
+shot 820-shapes-right
+do popover none
+do shelf right
+do tool Text
+do popover text
+key SHIFT
+shot 820-text-right
+do popover none
+do shelf bottom
+do tool Pen
+do popover pen
+key SHIFT
+shot 820-pen-bottom
+do popover none

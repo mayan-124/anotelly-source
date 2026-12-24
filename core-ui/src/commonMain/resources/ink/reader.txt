@@ -1,0 +1,6 @@
+# The standard reader. judge/alone: ink, price, words, engine has it, its rank, only by capitals, the whole line says so, capital inside, follows, new word, new and engine's first, our first.
+# sure: start, lead, clear, both, said, new, length, any, new*lead, new*clear, new*both, new*said
+judge=0.5 0.4617 2.0919 3.5615 1.4072 -0.2928 2.2966 -1.1858 0.8837 -0.0343 1.3571 0.1932
+alone=1 0.55 2.75 0 0 0 3 -1.2 0.5 0 0 0
+sure=-1.6147 0.4924 0.2988 0.4978 0.2145 -0.1897 0.235 0.0962 -0.171 0.243 0.1422 0.589
+sureAlone=-1.0051 0.5027 0.252 0.0976 0 -0.4341 0.1575 0 -0.1372 0.4795 -0.2084 0

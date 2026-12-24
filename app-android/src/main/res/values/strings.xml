@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Anotelly</string>
+    <string name="channel_recording">Recording</string>
+    <string name="recording_now">Recording sound</string>
+    <string name="biometric_title">Open the locked notebook</string>
+    <string name="biometric_passcode">Use passcode</string>
+    <string name="channel_study">Study plan</string>
+    <string name="study_today">Your study plan for today</string>
+    <string name="quick_note">Quick note</string>
+    <string name="quick_note_long">Start a quick note</string>
+</resources>
