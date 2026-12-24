@@ -18,8 +18,8 @@ android {
         applicationId = "app.anotelly.android"
         minSdk = 26
         targetSdk = 37
-        versionCode = 4
-        versionName = "1.7.0"
+        versionCode = 5
+        versionName = "1.7.1"
         // Real phones and tablets, and 64-bit emulators. 32-bit x86 would add 22 MB for old emulators only.
         if (!project.hasProperty("splitApks")) ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }

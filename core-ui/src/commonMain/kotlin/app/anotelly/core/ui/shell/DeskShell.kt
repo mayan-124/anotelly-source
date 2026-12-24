@@ -208,13 +208,16 @@ internal fun DeskBody(
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 Column(Modifier.fillMaxSize()) {
                     Box(Modifier.weight(1f).fillMaxWidth()) {
-                        Row(Modifier.fillMaxSize()) {
+                        // On a phone the floating bars must not lie on the page: it gets the room between them.
+                        val docked = !hidden && float && layout.phone
+                        Row(Modifier.fillMaxSize().then(if (!docked) Modifier else Modifier.windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout.only(WindowInsetsSides.Top)))
+                            .padding(top = (FloatingLayout.HEIGHT + 2 * FloatingLayout.MARGIN).dp, bottom = if (ctx.shell.toolsAtFoot) (FloatingLayout.HEIGHT + 2 * FloatingLayout.MARGIN).dp else 0.dp))) {
                             pageBox(Modifier.weight(1f).fillMaxHeight())
                             // Room beside the page area for the tabs when the page reaches its edge.
                             if (!hidden && marked) Spacer(Modifier.width(DsSize.touch))
                         }
                         if (!hidden) BookmarkTabs(ctx)
-                        if (!hidden && float) FloatingBars(ctx, acts)
+                        if (!hidden && float) FloatingBars(ctx, acts, docked = layout.phone)
                         // The Pages drawer takes the full width, over the tabs and their column.
                         if (panel == SidePanel.Pages) sidePanel(panel, layout, Modifier.align(Alignment.BottomCenter), windowHeight)
                     }

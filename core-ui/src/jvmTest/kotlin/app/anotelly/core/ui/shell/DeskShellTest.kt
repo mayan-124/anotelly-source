@@ -135,7 +135,7 @@ class DeskShellTest {
                     for (name in tools + listOf("Insert", "Back to Library", "Pages", "Undo", "Redo", "Web panel", "More", "Page 1 of 3", "Ink colour and width")) {
                         assertTrue(w.has(name), "$where: no $name"); if (width < 560 && name in listOf("Insert", "More tools", "Page 1 of 3", "Ink colour and width", "Text", "Shape", "Pen", "Highlighter", "Eraser", "Web panel")) continue; val b = w.bounds(name); val need = if (pointer == "Finger") 34f else 24f; assertTrue(b.width >= need && b.height >= need, "$where: $name is only $b")
                     }
-                    assertFalse(w.has("Share") && width == 0); assertTrue(rig.editor.viewport.topCover >= FloatingLayout.HEIGHT, "$where: the page knows what is covered"); assertEquals(width < 900, rig.app.shell.toolsAtFoot, where)
+                    assertFalse(w.has("Share") && width == 0); if (width < 600) assertEquals(0f, rig.editor.viewport.topCover, "$where: a phone's bars are off the page") else assertTrue(rig.editor.viewport.topCover >= FloatingLayout.HEIGHT, "$where: the page knows what is covered"); assertEquals(width < 900, rig.app.shell.toolsAtFoot, where)
                     // The bar is short; every button is one setting away.
                     assertFalse(w.has("Add page") || w.has("More tools"), "$where: rarer buttons are under + and More"); if (width == 1920) { rig.app.settings.updateFullBar(true); w.frames(); assertTrue(w.has("Add page") && w.has("More tools"), "$where: the whole bar"); rig.app.settings.updateFullBar(false); w.frames() }
                     // More opens beside its button, which is at the foot in a narrow window.
@@ -171,9 +171,19 @@ class DeskShellTest {
                 rig.app.sound.record(); w.frames()
                 val bar = w.bounds("Pause recording"); val mark = w.bounds("Mark this moment")
                 assertTrue(mark.left >= 0 && bar.right <= width && bar.width >= 34f, "$where: $bar")
-                if (floating) { assertTrue(bar.top >= w.bounds("Back to Library").bottom, "$where: $bar is under the toolbar"); assertTrue(rig.editor.viewport.topCover >= bar.bottom && before < rig.editor.viewport.topCover, "$where: the page knows what is covered") }
+                if (floating) { assertTrue(bar.top >= w.bounds("Back to Library").bottom, "$where: $bar is under the toolbar"); assertTrue((width < 600 || rig.editor.viewport.topCover >= bar.bottom) && before < rig.editor.viewport.topCover, "$where: the page knows what is covered") }
                 rig.app.shell.moreOpen = false; w.frames()
             }
+            coroutineContext.cancelChildren()
+        }
+    }
+
+    /** Found on a phone: the floating bars lay on the page. */
+    @Test
+    fun aPhoneKeepsTheFloatingBarsOffThePage() = runTest {
+        for ((width, height, phone) in listOf(Triple(420, 860, true), Triple(860, 420, true), Triple(820, 1180, false))) {
+            val rig = rig("Finger"); rig.app.settings.updateFloatingBar(true)
+            show(rig, width, height) { w -> w.frames(); assertEquals(phone, rig.editor.viewport.topCover == 0f, "${width}x$height covered ${rig.editor.viewport.topCover}") }
             coroutineContext.cancelChildren()
         }
     }

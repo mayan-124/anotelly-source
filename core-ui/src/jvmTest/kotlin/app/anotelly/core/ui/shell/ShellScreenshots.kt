@@ -114,6 +114,7 @@ class ShellScreenshots {
         DeskTheme.current = DeskTheme.Rose
         shot(f, "shell-tablet", 1280, 800)
         shot(f, "shell-phone", 400, 860)
+        f.app.settings.updateFloatingBar(true); shot(f, "phone-float", 400, 860); shot(f, "phone-float-side", 860, 400); f.app.settings.updateFloatingBar(false)
         coroutineContext.cancelChildren()
     }
 

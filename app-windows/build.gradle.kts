@@ -38,7 +38,7 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
 }
 
-val appVersion = "1.7.0"
+val appVersion = "1.7.1"
 
 // Explicit opt-in only. No dataset in the app, build inputs, test reports or normal test runs.
 tasks.register<JavaExec>("evaluateUji") {
@@ -63,8 +63,8 @@ compose.desktop {
             description = "Handwritten notes and PDF annotation"
             vendor = "Anotelly"
             licenseFile.set(rootProject.file("LICENSES.md"))
-            // From `suggestRuntimeModules`, plus java.sql for the SQLite JDBC driver.
-            modules("java.desktop", "java.instrument", "java.prefs", "java.sql", "java.naming", "jdk.unsupported", "java.logging")
+            // From `suggestRuntimeModules`, plus java.sql for the SQLite JDBC driver. RuntimeModulesTest holds it to what jdeps finds.
+            modules("java.desktop", "java.instrument", "java.management", "jdk.httpserver", "java.prefs", "java.sql", "java.naming", "jdk.unsupported", "java.logging")
             windows {
                 iconFile.set(project.file("icons/anotelly.ico"))
                 menu = true

@@ -40,7 +40,7 @@ import app.anotelly.windows.input.PenInputService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-const val APP_VERSION = "1.7.0"
+const val APP_VERSION = "1.7.1"
 
 /** Windows, Settings, Accessibility, Visual effects: "Animation effects" is off. */
 private fun lessMotion(): Boolean = runCatching { val on = com.sun.jna.ptr.IntByReference(1); com.sun.jna.Function.getFunction("user32", "SystemParametersInfoW", com.sun.jna.Function.ALT_CONVENTION).invokeInt(arrayOf(0x1042, 0, on, 0)) != 0 && on.value == 0 }.getOrDefault(false)

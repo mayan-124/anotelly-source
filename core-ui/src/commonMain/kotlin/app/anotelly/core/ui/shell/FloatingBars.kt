@@ -48,7 +48,7 @@ private val FLAT_TOOLS = mapOf("lasso" to DsIcon.Lasso, "shape" to DsIcon.Shapes
  * pen to stay off them and the page how much of its top they cover.
  */
 @Composable
-internal fun BoxScope.FloatingBars(ctx: ShellContext, acts: List<ShellAction>) {
+internal fun BoxScope.FloatingBars(ctx: ShellContext, acts: List<ShellAction>, /** The page stands between the bars, so they cover none of it. */ docked: Boolean = false) {
     val e = ctx.editor; val finger = LocalFingerSized.current; val cell = if (finger) 48f else 40f
     val insets = WindowInsets.statusBars.union(WindowInsets.displayCutout)
     BoxWithConstraints(Modifier.matchParentSize()) {
@@ -69,7 +69,7 @@ internal fun BoxScope.FloatingBars(ctx: ShellContext, acts: List<ShellAction>) {
         SoundBar(ctx, floating = true, Modifier.align(Alignment.TopCenter).windowInsetsPadding(insets).padding(top = (FloatingLayout.HEIGHT + 2 * FloatingLayout.MARGIN).dp).padding(horizontal = FloatingLayout.MARGIN.dp))
         if (f.split) Box(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(FloatingLayout.MARGIN.dp)) { Pill(ctx, "tools", f.tools, pinned = { MoreButton(ctx, acts, cell.dp) }) { Tools(ctx, acts, tools, cell.dp, dots) } }
         val d = LocalDensity.current; val sound = ctx.app.sound.active(e)
-        val top = insets.getTop(d) + with(d) { (FloatingLayout.HEIGHT + 2 * FloatingLayout.MARGIN + if (sound) DsSize.touch.value + FloatingLayout.MARGIN else 0f).dp.toPx() }; val foot = if (f.split) WindowInsets.navigationBars.getBottom(d) + with(d) { (FloatingLayout.HEIGHT + 2 * FloatingLayout.MARGIN).dp.toPx() } else 0f
+        val top = (if (docked) 0 else insets.getTop(d)) + with(d) { ((if (docked) 0f else FloatingLayout.HEIGHT + 2 * FloatingLayout.MARGIN) + if (sound) DsSize.touch.value + FloatingLayout.MARGIN else 0f).dp.toPx() }; val foot = if (f.split && !docked) WindowInsets.navigationBars.getBottom(d) + with(d) { (FloatingLayout.HEIGHT + 2 * FloatingLayout.MARGIN).dp.toPx() } else 0f
         DisposableEffect(e.viewport, top) { e.viewport.topCover = top; onDispose { e.viewport.topCover = 0f } }
         SideEffect { ctx.shell.toolsAtFoot = f.split; ctx.shell.footCover = foot }
     }

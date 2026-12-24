@@ -161,17 +161,12 @@ private fun DrawScope.orbit(base: Color, w: Float, h: Float) {
 
 private fun Color.lit2() = lerp(this, Color.White, 0.55f)
 
-/** The app's logo in [box] px: a bound notebook, a highlighter stroke on it and the pen lying across. Also the source of the app icons. */
+/** The app's logo in [box] px: a green notebook, two written lines and an orange ribbon. The same shapes as Android's ic_app.xml; also the source of the Windows icons. */
 internal fun DrawScope.drawAppMark(box: Float) = withTransform({ scale(box / 48f, box / 48f, Offset.Zero) }) {
-    val blue = Color(0xFF3346B4)
-    drawRoundRect(Color(0x1F101828), Offset(6f, 5.5f), Size(33f, 41f), CornerRadius(5f))
-    drawRoundRect(lerp(blue, Color.Black, 0.45f), Offset(6f, 4f), Size(33f, 41f), CornerRadius(5f))
-    drawRoundRect(Color(0xFFF6F1E4), Offset(8f, 5f), Size(30f, 38f), CornerRadius(3.5f))
-    drawRoundRect(Brush.linearGradient(listOf(lerp(blue, Color.White, 0.22f), blue, lerp(blue, Color.Black, 0.18f)), Offset(6f, 2f), Offset(38f, 42f)), Offset(6f, 2.5f), Size(30.5f, 38.5f), CornerRadius(4.5f))
-    drawRect(Color(0x33000000), Offset(11f, 2.5f), Size(1.6f, 38.5f))
-    val swipe = Path().apply { moveTo(17.5f, 11f); lineTo(33f, 10f); lineTo(31.5f, 16.5f); lineTo(16f, 17.5f); close() }
-    drawPath(swipe, Color(0xFFFFDF5E))
-    withTransform({ translate(11.5f, 11.5f); scale(0.74f, 0.74f, Offset.Zero) }) { drawFountainPen(Color(0xFFF4F6FC)) }
+    val paper = Color(0xFFFFF8E9)
+    drawRoundRect(Color(0xFF225A55), Offset(6f, 3f), Size(36f, 42f), CornerRadius(4f))
+    drawRect(paper, Offset(12f, 3f), Size(3f, 42f))
+    drawRect(paper, Offset(20f, 13f), Size(16f, 3f))
+    drawRect(paper, Offset(20f, 20f), Size(12f, 3f))
+    drawPath(Path().apply { moveTo(29f, 33f); lineTo(35f, 33f); lineTo(35f, 45f); lineTo(32f, 42f); lineTo(29f, 45f); close() }, Color(0xFFFFB45C))
 }
-
-private fun DrawScope.drawFountainPen(ink: Color) = with(app.anotelly.core.ui.shell.PenPicture) { draw(ink) }

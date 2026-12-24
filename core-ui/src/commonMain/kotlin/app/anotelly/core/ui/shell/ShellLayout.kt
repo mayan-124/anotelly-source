@@ -15,6 +15,8 @@ import app.anotelly.core.ui.design.WidthClass
  * three width classes and the left-handed mirror are tested without a window (docs/features/desk-shell.md).
  */
 data class ShellLayout(val widthClass: WidthClass, val leftHanded: Boolean, val widthDp: Float = Float.MAX_VALUE, val heightDp: Float = 0f) {
+    private val PHONE_BELOW_DP get() = 600f
+
     /**
      * Sheets rise from the bottom over the page when the window is narrower than [SHEET_BESIDE_MIN_DP] or taller than wide
      * (a tablet in portrait); only a wide landscape window has room for a sheet beside the page.
@@ -22,6 +24,9 @@ data class ShellLayout(val widthClass: WidthClass, val leftHanded: Boolean, val 
     val sheetOverPage: Boolean get() = widthDp < SHEET_BESIDE_MIN_DP || heightDp > widthDp
 
     val compact: Boolean get() = widthClass == WidthClass.Compact
+
+    /** A phone, either way up: there is no room for bars over the page, so the page stands between them. */
+    val phone: Boolean get() = minOf(widthDp, if (heightDp > 0f) heightDp else widthDp) < PHONE_BELOW_DP
 
     /**
      * Too narrow for the title beside the buttons at all: it moves to a second row under them. A phone in portrait keeps one

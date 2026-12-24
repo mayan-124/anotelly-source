@@ -97,9 +97,7 @@ class ArtScreenshots {
         }
         System.getenv("ANOTELLY_ICONS")?.takeIf { it.isNotBlank() }?.let { out ->
             for (px in listOf(16, 24, 32, 48, 64, 128, 256)) picture(px, px) { drawAppMark(px.toFloat()) }.png(File(out, "windows/icon-$px.png"))
-            // Android crops the launcher picture to a shape: the mark stays inside its middle 60 percent.
-            picture(432, 432) { translate(98f, 92f) { drawAppMark(248f) } }.png(File(out, "android/ic_launcher_mark.png"))
-            picture(512, 512) { drawRect(Color(0xFFE6EAFB)); translate(86f, 80f) { drawAppMark(352f) } }.png(File(out, "store/icon-512.png"))
+            picture(512, 512) { drawAppMark(512f) }.png(File(out, "store/icon-512.png"))
         }
     }
 }

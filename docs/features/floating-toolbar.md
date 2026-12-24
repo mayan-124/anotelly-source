@@ -17,3 +17,6 @@ After the build, 23 December 2026:
 - When the AI panel is open beside a 1366 px window, both bars are full and scroll sideways.
 - The bars cannot be moved to other sides; the shelf can.
 - The notebook's title is shown only when there is room for it.
+
+## Phones (25 December 2026)
+Found on the user's phone: the bars lay on the page. Under 600 dp (either way up) the page now stands between the two bars; on tablets and PCs it still runs under them. Still shallow: seen only in offscreen pictures, not on a phone.
