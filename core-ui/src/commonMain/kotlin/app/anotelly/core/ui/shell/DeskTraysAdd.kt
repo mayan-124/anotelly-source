@@ -168,7 +168,11 @@ internal fun TextTray(ctx: ShellContext) {
 internal fun InsertTray(ctx: ShellContext, acts: List<ShellAction>) {
     val t = ctx.editor.tools; val close = { ctx.shell.popover = null }; val take = ctx.app.capture
     fun act(id: String, stay: Boolean = false) = acts.firstOrNull { it.id == id }?.let { a -> a.tile(selected = id in listOf("picture", "tape", "card") && t.tool in toolsOfAction(id)) { a.run(); if (!stay) close() } }
-    IconTiles(listOfNotNull(
+    // Android: the tools that found no room in the bar come first, and the stickers stay folded until asked for.
+    val simple = LocalAndroidUi.current && ctx.app.settings.simpleBar
+    var stickers by remember { mutableStateOf(!simple || t.tool == Tool.Sticker) }
+    val rest = if (simple) ctx.shell.barOverflow.filter { it !in listOf("picture", "tape", "card", "sticker") }.mapNotNull { act(it) } else emptyList()
+    IconTiles(rest + listOfNotNull(
         act("picture"),
         if (take.pickSeveral != null) IconItem("Choose pictures", "Pictures", DsIcon.Images) { close(); take.pickSeveral?.invoke() } else null,
         if (take.camera != null) IconItem("Take photo", "Photo", DsIcon.Camera) { close(); take.cameraChoice = true } else null,
@@ -177,10 +181,12 @@ internal fun InsertTray(ctx: ShellContext, acts: List<ShellAction>) {
         IconItem("Paste", "Paste", DsIcon.Paste) { close(); ctx.editor.pasteAtView() },
         act("addPage"), act("table", stay = true), act("maths", stay = true), act("graph", stay = true), act("mindmap", stay = true), act("tape"), act("card"),
         act("record", stay = true), act("atlas"),
+        if (simple) IconItem("Stickers", "Stickers", DsIcon.Sticker) { stickers = !stickers } else null,
         // The Tape and Card tools' own options are in the Study sheet.
         if (t.tool == Tool.Tape) IconItem("Tape options", "Options", DsIcon.Sliders) { openStudy(ctx, 0); close() } else null,
         if (t.tool == Tool.Card) IconItem("Card options", "Options", DsIcon.Sliders) { openStudy(ctx, 1); close() } else null,
     ), 5)
+    if (!stickers) return
     Rule()
     val c = Ds.colors
     var set by remember { mutableStateOf(Stickers.get(t.stickerName)?.set ?: Stickers.StickerSet.Marks) }

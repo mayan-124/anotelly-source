@@ -88,6 +88,12 @@ private val TIPS = listOf(
     "more" to (3 to "Pages, study, history and settings are in More."),
 )
 
+private val ANDROID_TIPS = TIPS.map { (key, tip) -> key to when (key) {
+    "more" -> 3 to "Settings and every other tool are in More."
+    "pen" -> 1 to "Write with a finger or pen. Two fingers move the page. Tap Pen again for its options."
+    else -> tip
+} }
+
 /**
  * The dimmed screen with three notes pointing at the real controls, wherever the shelf is. Skip, a tap or Esc closes
  * it for good on this device; while it is up it counts as a layer, so nothing under it can be drawn on.
@@ -98,7 +104,8 @@ internal fun BoxScope.FirstRunTips(ctx: ShellContext, desk: DeskLayout) {
     TrackOverlay(ctx.editor, close)
     var origin by remember { mutableStateOf(Offset.Zero) }
     var notes by remember { mutableStateOf(emptyList<Pair<Rect, Rect>>()) } // note to its target
-    val targets = TIPS.mapNotNull { (key, tip) -> ctx.shell.anchors.rects[key]?.let { Triple(key, it.translate(-origin.x, -origin.y), tip) } }
+    val simple = LocalAndroidUi.current && ctx.app.settings.simpleBar
+    val targets = (if (simple) ANDROID_TIPS else TIPS).mapNotNull { (key, tip) -> ctx.shell.anchors.rects[key]?.let { Triple(key, it.translate(-origin.x, -origin.y), tip) } }
     val c = Ds.colors
     Layout(
         modifier = Modifier.matchParentSize()
@@ -140,7 +147,9 @@ internal fun BoxScope.FirstRunTips(ctx: ShellContext, desk: DeskLayout) {
         for ((i, p) in placed.withIndex()) {
             val spot = if (i < targets.size) {
                 val (key, target, _) = targets[i]
-                val side = if (key == "more" && ctx.app.settings.floatingBar && ctx.shell.toolsAtFoot) TipPlacement.Side.Above else if (key == "more" || (key == "undo" && !desk.undoRedoInShelf)) TipPlacement.Side.Below else TipPlacement.sideFor(desk.edge)
+                // Android's bars: Undo and More are above the page, the tools at its foot or above it.
+                val side = if (simple) { if (ctx.shell.toolsAtFoot && key != "more" && key != "undo") TipPlacement.Side.Above else TipPlacement.Side.Below }
+                else if (key == "more" && ctx.app.settings.floatingBar && ctx.shell.toolsAtFoot) TipPlacement.Side.Above else if (key == "more" || (key == "undo" && !desk.undoRedoInShelf)) TipPlacement.Side.Below else TipPlacement.sideFor(desk.edge)
                 TipPlacement.place(target, side, p.width.toFloat(), p.height.toFloat(), w, h, gap, margin, blocked)
             } else TipPlacement.place(Rect(Offset(w / 2, h / 2), 0f), TipPlacement.Side.Below, p.width.toFloat(), p.height.toFloat(), w, h, -p.height / 2f, margin, blocked)
             blocked += spot

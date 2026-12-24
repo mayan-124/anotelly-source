@@ -8,6 +8,7 @@
 - **Sync is off until you turn it on.** Through a folder, your notes go to whoever runs that folder and are not encrypted by Anotelly. Over Wi-Fi they go encrypted between your own devices.
 - **Locked notebooks** are encrypted on your device. A forgotten passcode cannot be reset. Titles stay readable. No security expert has checked this yet.
 - **Android's own backup** may copy app data to your Google account if you have it on.
+- **New versions:** once a day the app asks GitHub whether a newer version is out. Nothing about you or your notes is sent; GitHub sees your address as any website does. Turn it off in Settings, About.
 - **No advertising.** The app itself collects no statistics.
 - **Deleting:** deleted notebooks stay in Trash for the time set in Settings. Uninstalling on Android removes the app's data.
 - **Questions:** open an issue on this page.

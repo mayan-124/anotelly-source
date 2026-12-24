@@ -4,6 +4,8 @@ package app.anotelly.core.ui.design
 object Notices {
     const val TABLER_NAME = "Tabler Icons (outline set), version 3.57.0, by Pawel Kuna. MIT licence."
     const val TABLER_URL = "https://tabler.io/icons"
+    /** Android's icons (third_party/material-symbols). */
+    const val MATERIAL = "Android icons: Material Symbols by Google. Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0"
 
     /** The credit the handwriting data's licences ask for (LICENSES.md, "The app's own handwriting reader"). */
     const val READER_DATA = "Handwriting reader trained on: UJI Pen Characters v2 (F. Prat, M. J. Castro, D. Llorens, A. Marzal, J. M. Vilar), Pen-Based Recognition of Handwritten Digits (E. Alpaydin, F. Alimoglu) and PluColl, UNIPEN/NICI/HP 1994 (L. Schomaker), and for the Strong reader UNIPEN Train-R01/V07 (I. Guyon, L. Schomaker, R. Plamondon, M. Liberman, S. Janet and the UNIPEN donors), all CC BY 4.0. Word lists from SymSpell (W. Garbe), Google Books Ngram data (CC BY 3.0) and SCOWL."

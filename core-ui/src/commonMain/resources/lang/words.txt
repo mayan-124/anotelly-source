@@ -2070,3 +2070,16 @@ No {0} is ready. Check that one is connected, allowed in Windows' privacy settin
 Choose the same folder on each device: one that OneDrive, Google Drive, Dropbox or Syncthing keeps in step.|हर डिवाइस पर वही फ़ोल्डर चुनें: जिसे OneDrive, Google Drive, Dropbox या Syncthing एक जैसा रखता है।|Elige la misma carpeta en cada dispositivo: una que OneDrive, Google Drive, Dropbox o Syncthing mantenga al día.|Choisissez le même dossier sur chaque appareil : un dossier que OneDrive, Google Drive, Dropbox ou Syncthing tient à jour.|Wähle auf jedem Gerät denselben Ordner: einen, den OneDrive, Google Drive, Dropbox oder Syncthing abgleicht.
 The sync folder is not there. Is the drive connected?|सिंक फ़ोल्डर नहीं मिला। क्या ड्राइव जुड़ी है?|La carpeta de sincronización no está. ¿Está conectada la unidad?|Le dossier de synchronisation est absent. Le disque est-il branché ?|Der Sync-Ordner fehlt. Ist das Laufwerk verbunden?
 Translated by an AI. No native speaker has checked it yet.|AI ने अनुवाद किया है। अभी किसी मातृभाषी ने जाँचा नहीं है।|Traducido por una IA. Ningún hablante nativo lo ha revisado aún.|Traduit par une IA. Aucune personne de langue maternelle ne l’a encore vérifié.|Von einer KI übersetzt. Noch niemand mit dieser Muttersprache hat es geprüft.
+All tools|सभी औज़ार|Todas las herramientas|Tous les outils|Alle Werkzeuge
+Sort and view|क्रम और दृश्य|Orden y vista|Tri et affichage|Sortierung und Ansicht
+Back to Settings|सेटिंग पर वापस|Volver a Ajustes|Retour aux paramètres|Zurück zu den Einstellungen
+Settings and every other tool are in More.|सेटिंग और बाकी सभी औज़ार "और" में हैं।|Los ajustes y las demás herramientas están en Más.|Les paramètres et les autres outils sont dans Plus.|Einstellungen und alle weiteren Werkzeuge sind unter Mehr.
+Simple|सरल|Sencilla|Simple|Einfach
+Week|सप्ताह|Semana|Semaine|Woche
+Plan|योजना|Plan|Plan|Plan
+Write|लिखें|Escribir|Écrire|Schreiben
+Scroll|स्क्रॉल|Desplazar|Défiler|Scrollen
+Subfolder|उप-फ़ोल्डर|Subcarpeta|Sous-dossier|Unterordner
+Dropper|ड्रॉपर|Cuentagotas|Pipette|Pipette
+PDF text|PDF टेक्स्ट|Texto PDF|Texte PDF|PDF-Text
+Write with a finger or pen. Two fingers move the page. Tap Pen again for its options.|उँगली या पेन से लिखें। दो उँगलियों से पेज खिसकाएँ। विकल्पों के लिए पेन को फिर छुएँ।|Escribe con el dedo o un lápiz. Con dos dedos mueves la página. Toca Bolígrafo otra vez para ver sus opciones.|Écrivez au doigt ou au stylet. Deux doigts déplacent la page. Touchez encore Stylo pour ses options.|Schreibe mit Finger oder Stift. Zwei Finger verschieben die Seite. Tippe nochmal auf Stift für seine Optionen.

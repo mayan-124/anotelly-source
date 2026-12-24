@@ -67,7 +67,9 @@ object Words {
         this.tag = if (at <= 0) "en" else tag
     }
     fun parse(file: String, column: Int): List<Pair<String, String>> = file.lineSequence().filter { it.isNotBlank() && !it.startsWith("#") }.map { it.trimEnd('\r').split('|') }.filter { it.size == languages.size }.map { it[0] to it[column] }.toList()
-    fun say(text: String): String = table?.say(text) ?: text
+    /** Android: the long and technical names are said in everyday English ([PLAIN_WORDS]). */
+    var plain by mutableStateOf(false)
+    fun say(text: String): String = table?.say(text) ?: if (plain) PLAIN_WORDS[text] ?: text else text
 }
 
 /** The app's own words, in the chosen language. */

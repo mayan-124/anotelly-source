@@ -160,6 +160,8 @@ class AppState(
     internal var settingsAt by mutableStateOf<SettingsGroup?>(null)
     /** Writes down what happened when the app breaks; null where nothing keeps it (tests). */
     var crash: CrashGuard? = null
+    /** Looks for new versions; null where the app cannot update itself (tests, debug builds, run from the source). */
+    var updates: Updates? = null
     /** The 3D atlas. */
     val atlas = AtlasState(this)
     internal val inkIndex = HandwritingIndex(recognizer, searchCache, appScope, { pictureReader }, { vault.isProtected(it) }, conservingPower)

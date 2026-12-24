@@ -26,6 +26,13 @@ ML Kit with the libraries it brings (below).
 | Apache Commons Logging (pulled in by PDFBox) | 1.4.0 | Apache-2.0 | Logging facade used by PDFBox |
 | JNA, JNA Platform (net.java.dev.jna) | 5.19.1 | Apache-2.0 (dual-licensed Apache-2.0 / LGPL-2.1; used under Apache-2.0) | Win32 pointer API and Wintab calls (app-windows) |
 
+## Android icons (Material Symbols)
+
+The Android app draws most icons with **Material Symbols Rounded** by Google, Apache License 2.0
+(https://github.com/google/material-design-icons). Only the icons used are copied: the original SVG files and the licence are in
+`third_party/material-symbols/`, their path data unchanged in `core-ui/.../design/MaterialIcons.kt`. The app names them under
+Settings > About. Windows uses the Tabler icons below.
+
 ## Bundled icons (Tabler Icons)
 
 The app's icons (`DsIcon`, `core-ui/.../design/Icons.kt`) are the outline set of **Tabler Icons** v3.57.0 by Pawel Kuna, MIT licence

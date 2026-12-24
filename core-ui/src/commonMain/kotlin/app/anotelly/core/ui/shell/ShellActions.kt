@@ -1,5 +1,6 @@
 package app.anotelly.core.ui.shell
 
+import app.anotelly.core.ui.design.Words
 import androidx.compose.ui.layout.positionInRoot
 import app.anotelly.core.ui.headingInk
 import app.anotelly.core.ui.ai.AiScope
@@ -120,6 +121,8 @@ class ShellState {
     var aiOpen by mutableStateOf(false)
     /** The floating tools stand at the foot of the page, and how many pixels of it they cover. */
     internal var toolsAtFoot by mutableStateOf(false)
+    /** Android: the tools the bar had no room for; Add offers them. */
+    internal var barOverflow by mutableStateOf<List<String>>(emptyList())
     internal var footCover by mutableStateOf(0f)
     /** The web panel lies over the page. */
     var webOpen by mutableStateOf(false)
@@ -381,7 +384,7 @@ fun buildShellActions(c: ShellContext): List<ShellAction> {
     add("zoom200", "Zoom to 200%", ActionGroup.View, DsIcon.ZoomIn, "Ctrl+2") { e.runCommand(ViewCommand.Zoom200) }
     add("zoom400", "Zoom to 400%", ActionGroup.View, DsIcon.ZoomIn, "Ctrl+3") { e.runCommand(ViewCommand.Zoom400) }
 
-    add("floatingBar", if (app.settings.floatingBar) "Use the tool shelf" else "Use the floating toolbar", ActionGroup.View, DsIcon.Sliders, null, listOf("toolbar", "layout", "bars", "floating", "shelf")) { shell.closeMenus(); shell.popover = null; app.settings.updateFloatingBar(!app.settings.floatingBar) }
+    add("floatingBar", if (app.settings.floatingBar) "Use the tool shelf" else "Use the floating toolbar", ActionGroup.View, DsIcon.Sliders, null, listOf("toolbar", "layout", "bars", "floating", "shelf")) { shell.closeMenus(); shell.popover = null; app.settings.updateFloatingBar(!app.settings.floatingBar); app.settings.updateSimpleBar(false) }
     for (edge in ShelfEdge.entries) {
         add("shelf${edge.label}", "Tool shelf at the ${edge.id}", ActionGroup.View, synonyms = listOf("dock", "toolbar position", "shelf")) { shell.closeMenus(); app.settings.updateShelfEdge(edge) }
     }
@@ -440,7 +443,12 @@ fun buildShellActions(c: ShellContext): List<ShellAction> {
 object ActionSearch {
     /** Lower score = better match is not used: higher is better; 0 means no match. */
     internal fun score(a: ShellAction, token: String): Int {
-        val name = a.name.lowercase()
+        // Where the buttons show plainer names, those are searched too.
+        return if (Words.plain && Words.say(a.name) != a.name) maxOf(score(a, a.name, token), score(a, Words.say(a.name), token)) else score(a, a.name, token)
+    }
+
+    private fun score(a: ShellAction, shown: String, token: String): Int {
+        val name = shown.lowercase()
         val words = name.split(' ', '-', '/')
         return when {
             name == token -> 100

@@ -97,7 +97,7 @@ fun DsIconButton(
         },
     ) { i ->
         val fg = when { !i.enabled -> c.disabled(c.onSurface); i.selected -> c.onAccentSoft; else -> c.onSurface }
-        DsIconImage(icon, fg, Modifier.size(iconSize))
+        DsIconImage(icon, fg, Modifier.size(iconSize), solid = selected)
     }
 }
 

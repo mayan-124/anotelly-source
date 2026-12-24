@@ -24,10 +24,14 @@ internal fun LiveButton(ctx: ShellContext, page: DsColors, /** In a floating bar
                 DsIconImage(DsIcon.LiveText, if (live.on) c.onMarker else c.onSurface, Modifier.size(DsSize.iconChrome))
             }
         }
-        CompositionLocalProvider(LocalDsColors provides page) {
-            LayerMenu(shell.liveOpen, { shell.liveOpen = false }) { LivePanel(ctx, Modifier.width(332.dp).padding(horizontal = DsSpace.md, vertical = DsSpace.sm)) }
-        }
+        LiveMenu(ctx, page)
     }
+}
+
+/** Beautify's settings, hanging from whichever button opened them. */
+@Composable
+internal fun LiveMenu(ctx: ShellContext, page: DsColors) = CompositionLocalProvider(LocalDsColors provides page) {
+    LayerMenu(ctx.shell.liveOpen, { ctx.shell.liveOpen = false }) { LivePanel(ctx, Modifier.width(332.dp).padding(horizontal = DsSpace.md, vertical = DsSpace.sm)) }
 }
 
 @Composable

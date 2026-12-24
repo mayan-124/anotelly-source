@@ -28,7 +28,9 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import android.graphics.BitmapFactory
+import app.anotelly.core.ui.LocalAndroidUi
 import app.anotelly.core.ui.LocalCoverLoader
+import app.anotelly.core.ui.design.Words
 import app.anotelly.core.ui.NotebookCoverThumbnail
 import app.anotelly.core.ui.LocalStampPainter
 import app.anotelly.android.ink.AndroidStampPainter
@@ -57,6 +59,8 @@ import app.anotelly.core.ui.deskTokens
 @Composable
 fun AnotellyRoot(app: AppState, actions: PlatformActions, onExit: () -> Unit) {
     val inputSettings = remember { InputSettings() }
+    // Everyday words on the buttons (docs/features/android-clean-ui.md).
+    remember { Words.apply { plain = true } }
     // Fingers that do not draw never reach the controller as ink (router pans with them);
     // stylus-only also covers fingers forwarded inside a stylus gesture.
     // Read in composition (not only inside SideEffect) so toggling "finger draws" recomposes
@@ -88,7 +92,7 @@ fun AnotellyRoot(app: AppState, actions: PlatformActions, onExit: () -> Unit) {
         app.settings.systemContrast = text || slider
     }
     AnotellyTheme(dark = dark, textScale = app.settings.textSize, strong = app.settings.strongContrast, darkPaperEnabled = app.settings.darkPaper, designTheme = app.settings.designTheme, reducedMotion = lessMotion) {
-      CompositionLocalProvider(LocalCoverLoader provides coverLoader, LocalStampPainter provides stampPainter, LocalShowShortcuts provides false) {
+      CompositionLocalProvider(LocalCoverLoader provides coverLoader, LocalStampPainter provides stampPainter, LocalShowShortcuts provides false, LocalAndroidUi provides true) {
         BackHandler { if (!app.back()) onExit() }
         HideStatusBar(app.focus.quiet && app.screen is Screen.Notebook)
         StatusBarIcons()

@@ -127,7 +127,7 @@ internal class PanelWindow(private val scene: ImageComposeScene, var width: Int,
 /** [sizesViewport] makes the stand-in canvas report its size to the viewport, as the real canvas does. */
 internal fun TestScope.showPanels(
     rig: PanelRig, width: Int, height: Int = 800, sizesViewport: Boolean = false, virtualTime: Boolean = false,
-    dark: Boolean = false, fontScale: Float = 1f, body: PanelWindow.() -> Unit,
+    dark: Boolean = false, fontScale: Float = 1f, /** As the Android app draws it. */ android: Boolean = false, body: PanelWindow.() -> Unit,
 ) {
     val size = mutableStateOf(IntSize(width, height))
     // A square scene, so the window inside it can be turned.
@@ -136,7 +136,7 @@ internal fun TestScope.showPanels(
     val context = if (virtualTime) StandardTestDispatcher(testScheduler) else Dispatchers.Unconfined
     val scene = ImageComposeScene(side, side, Density(1f, fontScale), context) {
         AnotellyTheme(dark = dark, designTheme = DesignTheme.Neutral) {
-            CompositionLocalProvider(LocalEditorLayers provides rig.editor) {
+            CompositionLocalProvider(LocalEditorLayers provides rig.editor, LocalAndroidUi provides android) {
                 Box(Modifier.wrapContentSize(Alignment.TopStart).requiredSize(size.value.width.dp, size.value.height.dp)) {
                     NotebookShell(rig.app, rig.editor, rig.platform, Modifier) { m ->
                         Box(if (sizesViewport) m.onSizeChanged { rig.editor.viewport.setViewSize(it.width.toFloat(), it.height.toFloat()) } else m)

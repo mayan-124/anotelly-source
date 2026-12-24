@@ -92,19 +92,21 @@ internal fun BoxScope.ShellMenus(layout: ShellLayout, ctx: ShellContext, acts: L
     val statusPad = if (layout.compact) 128.dp else 56.dp
     // More is the last top-bar button for either hand. Its card follows the same logical end.
     if (shell.moreOpen) {
-        val top = if (ctx.app.settings.floatingBar) (FloatingLayout.HEIGHT + 2 * FloatingLayout.MARGIN).dp else (if (desk.mergedTopBar) (DeskLayout.ROW + 8).dp else topBarHeight(layout))
+        val simple = LocalAndroidUi.current && ctx.app.settings.simpleBar
+        val top = if (simple) AndroidBar.HEIGHT.dp else if (ctx.app.settings.floatingBar) (FloatingLayout.HEIGHT + 2 * FloatingLayout.MARGIN).dp else (if (desk.mergedTopBar) (DeskLayout.ROW + 8).dp else topBarHeight(layout))
         val dismiss: () -> Unit = {
             // Return keyboard focus on dismissal, not when a row opens a different surface.
             if (shell.moreOpenedByKeyboard) runCatching { shell.moreTriggerFocus.requestFocus() }
             shell.moreOpen = false
         }
         // Where the tools float at the foot, their More button is there too: the menu opens beside it, not at the far end of the screen.
-        val foot = ctx.app.settings.floatingBar && shell.toolsAtFoot
+        val foot = !simple && ctx.app.settings.floatingBar && shell.toolsAtFoot
         val place = if (foot) Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = (FloatingLayout.HEIGHT + 2 * FloatingLayout.MARGIN).dp, start = DsSpace.sm, end = DsSpace.sm)
         else Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(top = top, start = DsSpace.sm, end = DsSpace.sm)
         MenuLayer(editor, dismiss, if (foot) Alignment.BottomEnd else Alignment.TopEnd, place) {
             val overflow = layout.topBarOverflow(!desk.undoRedoInShelf, editor.canFind, shell.dockAllowed, editor.live != null, desk.mergedTopBar)
-            DeskMoreMenu(ctx, acts, desk, layout.widthDp, (maxHeight - top - DsSpace.md).coerceAtLeast(160.dp), overflow)
+            val room = (maxHeight - top - DsSpace.md).coerceAtLeast(160.dp)
+            if (simple) AndroidMoreMenu(ctx, acts, desk, layout.widthDp, room) else DeskMoreMenu(ctx, acts, desk, layout.widthDp, room, overflow)
         }
     }
     @Composable fun pageRows() {

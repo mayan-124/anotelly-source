@@ -22,7 +22,7 @@ class BackupSettingsTest {
 
     /** A new setting must be put on one of the two lists, so none is forgotten. */
     @Test fun everySettingTravelsOrStaysForAReason() {
-        val stays = setOf("brush.quality", "diag.frameTimePanel", "brush.liveDrawing", "input.fingerDraws", "input.pressureCurve", "input.pressureStrength", "ui.sidePanel", "ui.sidePanelTab", "ui.designTheme", // this device
+        val stays = setOf("brush.quality", "diag.frameTimePanel", "brush.liveDrawing", "input.fingerDraws", "input.pressureCurve", "input.pressureStrength", "ui.sidePanel", "ui.sidePanelTab", "ui.designTheme", "ui.simpleBar", // this device
             "ai", "web.history", "atlas", "handwriting.hand") // keys, and what was looked at or learned here
         for (k in AppSettings.KEYS) assertTrue(isPortableSetting(k) != (k in stays), k); for (b in app.anotelly.core.ink.PenConfig.brushIds) assertTrue(isPortableSetting(AppSettings.penKey(b)) && isPortableSetting(AppSettings.rangeKey(b)), b)
     }

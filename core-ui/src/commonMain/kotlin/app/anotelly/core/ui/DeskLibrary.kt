@@ -163,6 +163,9 @@ internal fun DeskLibrary(app: AppState, actions: PlatformActions, calls: Library
         onDispose { shelf.onKey = null; shelf.stopSelecting() }
     }
 
+    // Android: search and one menu above the books, two buttons below (docs/features/android-clean-ui.md).
+    val android = LocalAndroidUi.current
+    val due = if (android) rememberDueCards(app, lib.notebooks) else null
     BoxWithConstraints(Modifier.fillMaxSize().background(c.surface)) {
         val band = deskTokens(c.dark).band
         val wide = maxWidth.value >= SIDEBAR_FROM
@@ -175,7 +178,7 @@ internal fun DeskLibrary(app: AppState, actions: PlatformActions, calls: Library
         Row(Modifier.fillMaxSize()) {
             if (wide) LibrarySidebar(app, actions, calls, insets, extraTopBar)
             // In a narrow window the strip behind the status bar is the band's too.
-            Box(Modifier.weight(1f).fillMaxHeight().drawBehind { if (!wide) drawRect(band.background, size = Size(size.width, insets.getTop(this).toFloat())) }
+            Box(Modifier.weight(1f).fillMaxHeight().drawBehind { if (!wide && !android) drawRect(band.background, size = Size(size.width, insets.getTop(this).toFloat())) }
                 .windowInsetsPadding(if (wide) insets.only(WindowInsetsSides.Vertical + WindowInsetsSides.End) else insets)) {
                 LazyVerticalGrid(
                     state = grid,
@@ -187,13 +190,19 @@ internal fun DeskLibrary(app: AppState, actions: PlatformActions, calls: Library
                 ) {
                     item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
                         Column(Modifier.fillMaxWidth()) {
-                            ShelfHeader(app, wide, search = { m -> LibrarySearch(lib, searchText, searchFocus, m, onText) }) { timerOpen = true }
-                            if (home && hasBooks && shelf.today && !shelf.selecting) {
-                                TodayRow(app, lib.notebooks, { reviews = true }, { week = true })
-                                StudyToday(app)
+                            if (android) {
+                                AndroidShelfHeader(app, actions, wide, hasBooks, placeName(lib), { m -> LibrarySearch(lib, searchText, searchFocus, m, onText) }, { timerOpen = true }, { week = true }, { reviews = true })
+                                if (home && hasBooks && !shelf.selecting) StudyToday(app)
+                                if (!wide && requested.isBlank()) AndroidShelfFilters(app, lib, calls, due?.total ?: 0) { reviews = true }
+                            } else {
+                                ShelfHeader(app, wide, search = { m -> LibrarySearch(lib, searchText, searchFocus, m, onText) }) { timerOpen = true }
+                                if (home && hasBooks && shelf.today && !shelf.selecting) {
+                                    TodayRow(app, lib.notebooks, { reviews = true }, { week = true })
+                                    StudyToday(app)
+                                }
+                                if (!wide && requested.isBlank()) ShelfFilters(app, lib, calls)
+                                if (hasBooks) ShelfTools(app, if (requested.isBlank()) ordered.size else null)
                             }
-                            if (!wide && requested.isBlank()) ShelfFilters(app, lib, calls)
-                            if (hasBooks) ShelfTools(app, if (requested.isBlank()) ordered.size else null)
                         }
                     }
                     if (pendingSearchText || !hasBooks) item(key = "status", span = { GridItemSpan(maxLineSpan) }) {
@@ -205,11 +214,13 @@ internal fun DeskLibrary(app: AppState, actions: PlatformActions, calls: Library
                             val folder = lib.folders.firstOrNull { it.id == nb.folderId }?.name
                             if (list) BookRow(app, nb, folder, calls) else Book(app, nb, folder, calls)
                         }
-                        if (requested.isBlank() && !shelf.selecting && !list) item(key = "new") { NewBook(calls.new) }
+                        if (requested.isBlank() && !shelf.selecting && !list && !android) item(key = "new") { NewBook(calls.new) }
                     }
                 }
                 if (shelf.selecting) ShelfSelectBar(app, ordered, calls.moveAll, calls.tagAll, Modifier.align(Alignment.BottomCenter))
-                else if (!wide) StartBar(actions, calls, Modifier.align(Alignment.BottomCenter), extraTopBar)
+                else if (!wide) {
+                    if (android) AndroidStartButtons(actions, calls, Modifier.align(Alignment.BottomEnd)) else StartBar(actions, calls, Modifier.align(Alignment.BottomCenter), extraTopBar)
+                }
             }
         }
         DragGhost(app)
@@ -548,7 +559,7 @@ private fun ShelfIllustration() {
 }
 
 /** A folder colour that can be seen on the chip: lighter at night. */
-private fun folderTint(rgb: Int, dark: Boolean): Color = Color(0xFF000000.toInt() or rgb).let { if (dark) androidx.compose.ui.graphics.lerp(it, Color.White, 0.45f) else it }
+internal fun folderTint(rgb: Int, dark: Boolean): Color = Color(0xFF000000.toInt() or rgb).let { if (dark) androidx.compose.ui.graphics.lerp(it, Color.White, 0.45f) else it }
 
 /** All, Recent, Favourites, No folder and the tags; under them the folder path and subfolders. */
 @OptIn(ExperimentalLayoutApi::class)

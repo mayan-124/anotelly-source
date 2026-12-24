@@ -47,14 +47,15 @@ internal fun IconTiles(items: List<IconItem>, columns: Int) = TileGrid(columns, 
 /** The tooltip wraps its button, so the width of the cell goes on a box of its own. */
 private fun IconTile(item: IconItem, modifier: Modifier) = Box(modifier, propagateMinConstraints = true) {
     val c = Ds.colors
+    val tall = 62.dp
     DsTarget(
         name = item.name, onClick = item.run, enabled = item.enabled, selected = item.selected, select = if (item.selected) DsSelect.Toggle else DsSelect.None,
-        shortcut = item.shortcut, shape = DsShape.medium, fillWidth = true, visualHeight = 62.dp, visualMinWidth = 0.dp, touchWidth = 0.dp, touchHeight = 62.dp,
+        shortcut = item.shortcut, shape = DsShape.medium, fillWidth = true, visualHeight = tall, visualMinWidth = 0.dp, touchWidth = 0.dp, touchHeight = tall,
         look = { i -> DsLook(if (i.selected) c.accentSoft else stateColor(Color.Transparent, c.onSurface, i)) },
     ) { i ->
         val ink = when { !i.enabled -> c.disabled(c.onSurface); i.selected -> c.onAccentSoft; else -> c.onSurface }
         Column(Modifier.fillMaxWidth().padding(horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            DsIconImage(item.icon, ink, Modifier.size(24.dp))
+            DsIconImage(item.icon, ink, Modifier.size(24.dp), solid = item.selected)
             CappedFontScale(1.2f) { Text(item.word, style = DsType.caption, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center) }
         }
     }

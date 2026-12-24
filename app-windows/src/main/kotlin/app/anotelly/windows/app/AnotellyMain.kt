@@ -2,6 +2,7 @@ package app.anotelly.windows.app
 
 import app.anotelly.core.perf.PerfBridge
 import androidx.compose.runtime.CompositionLocalProvider
+import app.anotelly.core.ui.Updates
 import app.anotelly.core.ui.recover
 import app.anotelly.core.ui.shell.toggleAi
 import app.anotelly.core.ui.shell.toggleAtlas
@@ -138,6 +139,7 @@ fun main(args: Array<String>) {
         var win by remember { mutableStateOf<WindowsSettings?>(null) }
         var closing by remember { mutableStateOf(false) }
         val pen = remember { PenInputService() }
+        var quit: () -> Unit = {}
         LaunchedEffect(Unit) {
             val a = graph.appState()
             a.openGuard = locks::acquire
@@ -150,7 +152,11 @@ fun main(args: Array<String>) {
             win = w
             app = a
             if (System.getenv("ANOTELLY_SELFTEST") != "1" && !PerfRun.enabled && openFiles.isEmpty()) a.recover()
-            if (System.getenv("ANOTELLY_SELFTEST") != "1" && !PerfRun.enabled) StartCache.later(a.appScope, APP_VERSION, a.conservingPower)
+            if (System.getenv("ANOTELLY_SELFTEST") != "1" && !PerfRun.enabled) {
+                StartCache.later(a.appScope, APP_VERSION, a.conservingPower)
+                // Only the installed app knows where it is, and only it can be updated.
+                System.getProperty("jpackage.app-path")?.let { path -> a.updates = Updates(a, WindowsUpdates(path) { quit() }, APP_VERSION) { System.currentTimeMillis() }.also { it.start() } }
+            }
         }
 
         fun exit() {
@@ -169,6 +175,7 @@ fun main(args: Array<String>) {
             }
         }
 
+        quit = ::exit
         CompositionLocalProvider(androidx.compose.ui.window.LocalWindowExceptionHandlerFactory provides crashes.handler) { Window(
             onCloseRequest = ::exit,
             title = "Anotelly",

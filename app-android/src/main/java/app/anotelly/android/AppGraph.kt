@@ -12,6 +12,7 @@ import app.anotelly.core.storage.JvmVault
 import app.anotelly.core.storage.LocalSamples
 import app.anotelly.core.storage.NoteStore
 import app.anotelly.core.storage.systemClock
+import app.anotelly.core.ui.Updates
 import app.anotelly.core.ui.AppState
 import app.anotelly.core.storage.CrashFile
 import app.anotelly.core.ui.CrashGuard
@@ -45,6 +46,7 @@ object AppGraph {
             io = io,
             appScope = appScope,
             clock = systemClock,
+            pointerDrawsDefault = true, // a finger writes as soon as a notebook is open; two fingers move the page
             coverRenderer = Covers.renderer(context.applicationContext),
             stampBrushes = true,
             fingerTapGestures = true,
@@ -82,5 +84,9 @@ object AppGraph {
             before?.uncaughtException(t, e)
         }
         a.recover()
+        // Only the app as handed out: a debug or measuring build could not be replaced by a released file.
+        if (context.packageName == "app.anotelly.android" && context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0) {
+            a.updates = Updates(a, AndroidUpdates(context.applicationContext), version) { System.currentTimeMillis() }.also { it.start() }
+        }
     }
 }

@@ -188,17 +188,25 @@ internal fun DeskBody(
     }
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars.only(sides))) {
         val find = editor.pdfPanel == PdfTab.Search && editor.canFind
-        val float = ctx.app.settings.floatingBar
+        // Android's own bars take the place of the floating bars and the shelf (docs/features/android-clean-ui.md).
+        val simple = LocalAndroidUi.current && ctx.app.settings.simpleBar
+        val split = simple && AndroidBar.bars(layout.widthDp, layout.heightDp) == AndroidBar.Bars.Foot
+        val rail = simple && AndroidBar.rail(layout.widthDp)
+        if (simple) SideEffect { ctx.shell.toolsAtFoot = split; ctx.shell.footCover = 0f }
+        val float = !simple && ctx.app.settings.floatingBar
+        val shelved = !simple && !float
         val merged = d.mergedTopBar && !find
         if (!hidden && float) { if (find) DeskFindBar(layout, ctx) }
         else if (!hidden) {
             if (find) DeskFindBar(layout, ctx)
+            else if (simple) AndroidTopBar(layout, ctx, acts)
             else DeskTopBar(layout, ctx, acts, !d.undoRedoInShelf, if (merged) ({ DeskShelf(d, ctx, acts, Modifier.weight(1f).padding(horizontal = DsSpace.xs), merged = true) }) else null)
-            if (edge == ShelfEdge.Top && !merged) DeskShelf(d, ctx, acts, Modifier.fillMaxWidth())
+            if (shelved && edge == ShelfEdge.Top && !merged) DeskShelf(d, ctx, acts, Modifier.fillMaxWidth())
         }
         if (hidden || !float) SoundBar(ctx, modifier = if (float) Modifier.windowInsetsPadding(WindowInsets.statusBars) else Modifier)
         Row(Modifier.weight(1f).fillMaxWidth()) {
-            if (!hidden && !float && edge == ShelfEdge.Left) DeskShelf(d, ctx, acts)
+            if (!hidden && shelved && edge == ShelfEdge.Left) DeskShelf(d, ctx, acts)
+            if (!hidden && rail && layout.mirrored) AndroidRail(layout, ctx, acts)
             val panelLeft = edge == ShelfEdge.Right
             // The docked panel stands on the side away from the shelf, beside the page area and never over it.
             val dockLeft = edge == ShelfEdge.Right || (edge != ShelfEdge.Left && layout.mirrored)
@@ -222,15 +230,17 @@ internal fun DeskBody(
                         if (panel == SidePanel.Pages) sidePanel(panel, layout, Modifier.align(Alignment.BottomCenter), windowHeight)
                     }
                     if (!hidden && editor.pageStudy) PageStudyBar(ctx)
-                    else if (!hidden && !float && !d.chipsInShelf) StatusRow(layout, ctx, acts, d)
+                    else if (!hidden && shelved && !d.chipsInShelf) StatusRow(layout, ctx, acts, d)
                 }
                 val pop = ctx.shell.popover
-                if (!hidden && pop != null) DeskPopover(pop, if (!float) edge else if (ctx.shell.toolsAtFoot && pop != "insert") ShelfEdge.Bottom else ShelfEdge.Top, ctx, acts)
+                if (!hidden && pop != null) DeskPopover(pop, if (simple) { if (split) ShelfEdge.Bottom else ShelfEdge.Top } else if (!float) edge else if (ctx.shell.toolsAtFoot && pop != "insert") ShelfEdge.Bottom else ShelfEdge.Top, ctx, acts)
             }
             if (panel != null && !overPage(layout, panel) && !panelLeft) sidePanel(panel, layout, Modifier, Dp.Unspecified)
             if (!hidden && dock && !dockLeft) DeskDock(layout, ctx)
-            if (!hidden && !float && edge == ShelfEdge.Right) DeskShelf(d, ctx, acts)
+            if (!hidden && shelved && edge == ShelfEdge.Right) DeskShelf(d, ctx, acts)
+            if (!hidden && rail && !layout.mirrored) AndroidRail(layout, ctx, acts)
         }
-        if (!hidden && !float && edge == ShelfEdge.Bottom) DeskShelf(d, ctx, acts, Modifier.fillMaxWidth())
+        if (!hidden && shelved && edge == ShelfEdge.Bottom) DeskShelf(d, ctx, acts, Modifier.fillMaxWidth())
+        if (!hidden && split) AndroidToolBar(layout, ctx, acts)
     }
 }

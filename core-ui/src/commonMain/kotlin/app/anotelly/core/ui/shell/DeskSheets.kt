@@ -51,7 +51,9 @@ private val MORE_NARROW = 320.dp
 
 @Composable
 private fun GroupLabel(text: String) {
-    Text(text, style = DsType.caption, color = Ds.colors.onSurfaceMuted, modifier = Modifier.padding(start = DsSpace.sm, top = DsSpace.sm, bottom = 2.dp))
+    // Android shows pictures: a line is enough between the groups.
+    if (LocalAndroidUi.current) Box(Modifier.fillMaxWidth().padding(vertical = DsSpace.xs).height(1.dp).background(Ds.colors.outline))
+    else Text(text, style = DsType.caption, color = Ds.colors.onSurfaceMuted, modifier = Modifier.padding(start = DsSpace.sm, top = DsSpace.sm, bottom = 2.dp))
 }
 
 /** More: Search actions on top, then the actions as pictures in groups. One column in a narrow window. */
@@ -107,7 +109,7 @@ internal fun DeskMoreMenu(
             Column(Modifier.weight(1f)) { second() }
         } else { first(); second() }
         // The floating bars have one place; only the shelf moves.
-        if (!ctx.app.settings.floatingBar) CappedFontScale(1.1f) {
+        if (!ctx.app.settings.floatingBar && !(LocalAndroidUi.current && ctx.app.settings.simpleBar)) CappedFontScale(1.1f) {
             DsSegmented(
                 ShelfEdge.entries.map { it.label }, desk.edge.ordinal, { ctx.app.settings.updateShelfEdge(ShelfEdge.entries[it]) },
                 fill = true, modifier = Modifier.padding(horizontal = DsSpace.sm, vertical = DsSpace.sm),

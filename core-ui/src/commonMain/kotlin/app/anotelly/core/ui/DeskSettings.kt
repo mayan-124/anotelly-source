@@ -103,7 +103,10 @@ internal fun DeskSettings(
     val c = Ds.colors
     var query by remember { mutableStateOf("") }
     var chosen by remember { mutableStateOf(app.settingsAt ?: SettingsGroup.Input) }
-    LaunchedEffect(app.settingsAt) { app.settingsAt?.let { chosen = it; app.settingsAt = null } }
+    // Android, narrow window: the groups are a list, and this is the one that was opened from it.
+    val android = LocalAndroidUi.current
+    var opened by remember { mutableStateOf<SettingsGroup?>(null) }
+    LaunchedEffect(app.settingsAt) { app.settingsAt?.let { chosen = it; opened = it; app.settingsAt = null } }
     val items = settingsItems(app, actions, versionName, onPenTest, inputSection)
     val groups = SettingsGroup.entries.filter { g -> items.any { it.group == g } }
 
@@ -142,6 +145,22 @@ internal fun DeskSettings(
                     Text(current.label, style = DsType.display, color = c.onSurface, modifier = Modifier.padding(top = DsSpace.md, bottom = DsSpace.xs))
                     Group(current, items)
                 }
+            }
+        } else if (android) Column(Modifier.fillMaxSize().windowInsetsPadding(insets).imePadding().padding(horizontal = DsSpace.md)) {
+            val group = opened?.takeIf { it in groups }
+            if (group == null) {
+                header()
+                search()
+                if (query.isNotBlank()) results(Modifier.fillMaxSize())
+                else SettingsScroll(Modifier.fillMaxSize(), "list") { for (g in groups) GroupRow(g) { opened = g } }
+            } else {
+                // Back, on the screen or the system's, goes to the list first.
+                TrackLayer { opened = null }
+                Row(Modifier.fillMaxWidth().padding(vertical = DsSpace.sm), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DsSpace.xs)) {
+                    DsIconButton(DsIcon.Back, { opened = null }, name = "Back to Settings", iconSize = DsSize.iconChrome, shape = DsShape.full)
+                    Text(group.label, style = DsType.title, color = c.onSurface, maxLines = 2)
+                }
+                SettingsScroll(Modifier.fillMaxSize(), group) { Group(group, items) }
             }
         } else Column(Modifier.fillMaxSize().windowInsetsPadding(insets).imePadding().padding(horizontal = DsSpace.md)) {
             header()
@@ -189,6 +208,22 @@ private fun SettingsCard(rows: List<SettingsItem>) {
         rows.forEachIndexed { n, item ->
             if (n > 0) Box(Modifier.padding(vertical = DsSpace.sm).fillMaxWidth().height(1.dp).background(c.outline))
             key(item.group, item.keywords) { Column(Modifier.fillMaxWidth()) { item.content() } }
+        }
+    }
+}
+
+/** A group in the list: its picture and name; the whole line opens it. */
+@Composable
+private fun GroupRow(group: SettingsGroup, open: () -> Unit) {
+    val c = Ds.colors
+    DsTarget(
+        name = group.label, onClick = open, fillWidth = true, tooltip = false, shape = RoundedCornerShape(DeskRadius.panel), visualHeight = 56.dp, touchHeight = 56.dp,
+        look = { i -> DsLook(stateColor(c.surfaceRaised, c.onSurface, i), c.outline) },
+    ) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = DsSpace.md), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(32.dp).background(group.hue.tile, DsShape.small), contentAlignment = Alignment.Center) { DsIconImage(group.icon, androidx.compose.ui.graphics.Color.White, Modifier.size(20.dp)) }
+            Text(group.label, style = DsType.bodyStrong, color = c.onSurface, modifier = Modifier.weight(1f))
+            DsIconImage(DsIcon.Forward, c.onSurfaceMuted, Modifier.size(DsSize.iconChrome))
         }
     }
 }

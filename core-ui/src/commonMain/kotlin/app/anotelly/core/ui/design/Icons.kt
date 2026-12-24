@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
+import app.anotelly.core.ui.LocalAndroidUi
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 
@@ -177,8 +178,9 @@ enum class DsIcon(
  * that holds it carries the name); pass [describe] = true, or a [description], for an icon that stands alone.
  */
 @Composable
-fun DsIconImage(icon: DsIcon, tint: Color, modifier: Modifier = Modifier, describe: Boolean = false, description: String? = null) {
-    val v = remember(icon) { icon.vector }
+fun DsIconImage(icon: DsIcon, tint: Color, modifier: Modifier = Modifier, describe: Boolean = false, description: String? = null, /** Filled, for what is chosen (Android). */ solid: Boolean = false) {
+    val android = LocalAndroidUi.current
+    val v = remember(icon, android, solid) { (if (android) materialIcon(icon, solid) else null) ?: icon.vector }
     val named = describe || description != null
     Icon(
         imageVector = v,

@@ -188,6 +188,12 @@ class AppSettings(private val app: AppState) {
     var keepHistory by mutableStateOf(true)
         private set
 
+    /** Ask once a day whether a new version is out (docs/features/updates.md). */
+    var updateCheck by mutableStateOf(true)
+        private set
+    var updateCheckedAt = 0L
+        private set
+
     /** Zoom, fling, double tap and remembered view (Pages and zoom). */
     var zoom by mutableStateOf(ZoomSettings())
         private set
@@ -214,7 +220,9 @@ class AppSettings(private val app: AppState) {
         speak()
         val values = app.onStore {
             migrateDeskLayoutPreferences()
-            (KEYS + (PenConfig.brushIds + OLD_PENS).map { penKey(it) } + PenConfig.brushIds.map { rangeKey(it) })
+            // The toolbar choice is read back on Android; on Windows it starts as Floating each time, as it did.
+            val bars = if (app.pointerName.equals("Mouse", ignoreCase = true)) emptyList() else listOf(FLOATING, FULL_BAR)
+            (KEYS + bars + (PenConfig.brushIds + OLD_PENS).map { penKey(it) } + PenConfig.brushIds.map { rangeKey(it) })
                 .associateWith { getSetting(it) }
         }
         // Pen types: the ink pens replaced ballpoint, fountain and pen in the toolbar. Their first
@@ -234,6 +242,8 @@ class AppSettings(private val app: AppState) {
         fingerTaps = FingerTapSettings(values[TAP_UNDO] != "false", values[TAP_REDO] != "false", TapSpeed.fromName(values[TAP_SPEED]))
         historyDepth = values[HISTORY_DEPTH]?.toIntOrNull()?.coerceIn(UndoHistory.MIN_LIMIT, UndoHistory.MAX_LIMIT) ?: UndoHistory.DEFAULT_LIMIT
         keepHistory = values[KEEP_HISTORY] != "false"
+        updateCheck = values[UPDATE_CHECK] != "false"
+        updateCheckedAt = values[UPDATE_AT]?.toLongOrNull() ?: 0L
         brushQuality = BrushQuality.fromName(values[BRUSH_QUALITY])
         diagnosticsOverlay = values[DIAGNOSTICS] == "true"
         liveDrawing = LiveDrawing.fromName(values[LIVE_DRAWING])
@@ -245,6 +255,7 @@ class AppSettings(private val app: AppState) {
         leftHanded = values[LEFT_HANDED] == "true"
         shelfEdge = ShelfEdge.fromId(values[SHELF_EDGE])
         floatingBar = values[FLOATING] != "false"
+        simpleBar = values[SIMPLE_BAR] != "false"
         fullBar = values[FULL_BAR] == "true"
         fingerDraws = values[FINGER_DRAWS]?.let { it == "true" } ?: app.pointerDrawsDefault
         defaultTemplate = values[TEMPLATE]?.let { Template.fromId(it) } ?: Template.Lined
@@ -374,6 +385,10 @@ class AppSettings(private val app: AppState) {
         private set
     fun updateFullBar(v: Boolean) { fullBar = v; save(FULL_BAR, v.toString()) }
     fun updateFloatingBar(v: Boolean) { floatingBar = v; save(FLOATING, v.toString()) }
+    /** Android's two slim bars, in place of the floating bars or the shelf (docs/features/android-clean-ui.md). */
+    var simpleBar by mutableStateOf(true)
+        private set
+    fun updateSimpleBar(v: Boolean) { simpleBar = v; save(SIMPLE_BAR, v.toString()) }
     fun updateShelfEdge(v: ShelfEdge) { shelfEdge = v; save(SHELF_EDGE, v.id) }
     /** The Desk layout is on. */
     fun updateDarkPaper(v: Boolean) { darkPaper = v; save(DARK_PAPER, v.toString()) }
@@ -511,6 +526,8 @@ class AppSettings(private val app: AppState) {
     }
 
     fun updateKeepHistory(v: Boolean) { keepHistory = v; save(KEEP_HISTORY, v.toString()) }
+    fun updateUpdateCheck(v: Boolean) { updateCheck = v; save(UPDATE_CHECK, v.toString()) }
+    fun updateChecked(at: Long) { updateCheckedAt = at; save(UPDATE_AT, at.toString()) }
 
     fun updateBeautify(v: Boolean) { beautify = v; save(BEAUTIFY, v.toString()) }
     fun updateSnapShapes(v: Boolean) { snapShapes = v; save(SNAP, v.toString()) }
@@ -536,6 +553,7 @@ class AppSettings(private val app: AppState) {
         const val LEFT_HANDED = "ui.leftHanded"
         const val SHELF_EDGE = "ui.shelfEdge"
         const val FLOATING = "ui.floatingBar"
+        const val SIMPLE_BAR = "ui.simpleBar"
         const val FULL_BAR = "ui.fullBar"
         const val FINGER_DRAWS = "input.fingerDraws"
         const val TEMPLATE = "new.template"
@@ -575,6 +593,8 @@ class AppSettings(private val app: AppState) {
         const val TAP_SPEED = "history.tapSpeed"
         const val HISTORY_DEPTH = "history.depth"
         const val KEEP_HISTORY = "history.keep"
+        const val UPDATE_CHECK = "update.check"
+        const val UPDATE_AT = "update.at"
         const val ERASER = "eraser.config"
         const val SHAPE = "shape.config"
         const val BUCKET = "bucket.config"
@@ -595,7 +615,7 @@ class AppSettings(private val app: AppState) {
         val KEYS = listOf(
             BRUSH_QUALITY, DIAGNOSTICS, LIVE_DRAWING, THEME, TEXT_SIZE, CONTRAST, DARK_PAPER, DESIGN_THEME, LEFT_HANDED, SHELF_EDGE, FINGER_DRAWS, TEMPLATE, PAGE_SIZE, FAVORITE_PENS, RECENT_COLORS, PINNED_PENS, RECENT_PENS, BEAUTIFY, SNAP, ERASE_TAPE, REVIEW_FULL, PALETTES, PALETTE, TAPE_HINT, DESK_TIPS, SIDE_PANEL, SIDE_PANEL_TAB, HOLD, CURRENT_PEN, LASER_COLOR, LASER_SIZE, LASER_FADE, LASER_MODE,
             FocusState.KEY_CONFIG, FocusState.KEY_LOG, ActivityState.KEY, HIGHLIGHTER_BEHIND, PEN_GESTURES, QUICK_PEN, QUICK_HIGHLIGHTER, QUICK_SHOWN, SHELF_TOOLS, DESK_THEME, HandwritingSettings.KEY, HandState.KEY, WebState.FAV, WebState.PAST, AI_KEY, AtlasState.KEY, ERASER, SAVED_COLORS, PRESSURE_CURVE, PRESSURE_STRENGTH,
-            TAP_UNDO, TAP_REDO, TAP_SPEED, HISTORY_DEPTH, KEEP_HISTORY, ZOOM, SHAPE, BUCKET, PDF_MARKUP, TEXT_STYLE, PICTURES, INSERT, LASSO_MODE, SELECT_PREFS,
+            SIMPLE_BAR, TAP_UNDO, TAP_REDO, TAP_SPEED, HISTORY_DEPTH, KEEP_HISTORY, ZOOM, SHAPE, BUCKET, PDF_MARKUP, TEXT_STYLE, PICTURES, INSERT, LASSO_MODE, SELECT_PREFS,
         )
     }
 }
@@ -761,13 +781,17 @@ internal fun BackupSettings(app: AppState, actions: PlatformActions) {
 
 @Composable
 internal fun LayoutSettings(s: AppSettings) {
+    val android = LocalAndroidUi.current
+    val simple = android && s.simpleBar
+    fun bar(floating: Boolean) { if (android) s.updateSimpleBar(false); s.updateFloatingBar(floating) }
     Label("Toolbar")
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(s.floatingBar, { s.updateFloatingBar(true) }, label = { Text("Floating") })
-        FilterChip(!s.floatingBar, { s.updateFloatingBar(false) }, label = { Text("Shelf") })
+        if (android) FilterChip(simple, { s.updateSimpleBar(true) }, label = { Text("Simple") })
+        FilterChip(!simple && s.floatingBar, { bar(true) }, label = { Text("Floating") })
+        FilterChip(!simple && !s.floatingBar, { bar(false) }, label = { Text("Shelf") })
     }
-    if (s.floatingBar) SwitchRow("All buttons in the toolbar", "Off keeps the bar short: the other buttons are under + and More.", s.fullBar) { s.updateFullBar(it) }
-    if (!s.floatingBar) {
+    if (!simple && s.floatingBar) SwitchRow("All buttons in the toolbar", "Off keeps the bar short: the other buttons are under + and More.", s.fullBar) { s.updateFullBar(it) }
+    if (!simple && !s.floatingBar) {
     Label("Tool shelf position")
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (e in ShelfEdge.entries) FilterChip(s.shelfEdge == e, { s.updateShelfEdge(e) }, label = { Text(e.label) })
@@ -817,8 +841,19 @@ internal fun AboutSettings(app: AppState, versionName: String) {
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+    app.updates?.let { u ->
+        SwitchRow("Tell me about new versions", "Asks GitHub once a day. Nothing about you or your notes is sent.", app.settings.updateCheck) { app.settings.updateUpdateCheck(it) }
+        val percent = u.percent; val newer = u.available
+        when {
+            percent != null -> Text("Downloading $percent%", style = MaterialTheme.typography.bodyMedium)
+            newer != null -> OutlinedButton(onClick = { u.update() }) { Text("Update to $newer") }
+            else -> OutlinedButton(onClick = { u.check() }) { Text("Check for updates") }
+        }
+        u.said?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
     if (app.crash?.last != null) TextButton(onClick = { app.crash?.showing = true }) { Text("Report of the last crash") }
     Text(Notices.READER_DATA, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (LocalAndroidUi.current) Text(Notices.MATERIAL, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     var showLicences by remember { mutableStateOf(false) }
     TextButton(onClick = { showLicences = !showLicences }) { Text(if (showLicences) "Hide icon licence" else "Icon licence (Tabler Icons, MIT)") }
     if (showLicences) {
