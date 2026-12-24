@@ -127,6 +127,23 @@ class LiveBeautify(private val app: AppState, private val editor: EditorState, p
     var last by mutableStateOf<Pair<String, String>?>(null)
         private set
 
+    /** A word the reader was not sure enough about: it stayed ink, and its readings are offered. */
+    class Unsure internal constructor(val page: String, val readings: List<String>, internal val word: ReadWord, internal val box: InkMetrics)
+
+    /** The words left as ink, the newest last. */
+    var unsure by mutableStateOf<List<Unsure>>(emptyList())
+        private set
+
+    /** Those on [page] whose ink is still there and still ink. */
+    fun unsureOn(page: String): List<Unsure> = unsure.filter { u -> u.page == page && u.word.strokes.all { editor.state.stroke(page, it.id) != null } && words.none { w -> w.page == page && w.element != null && w.strokes.any { id -> u.word.strokes.any { it.id == id } } } }
+
+    /** The user says which word it is: it changes, and the ink is remembered as theirs. */
+    fun accept(u: Unsure, reading: String) {
+        val w = ReadWord(u.word.strokes, reading, u.readings, 1f)
+        unsure = unsure - u
+        if (change(u.page, w, u.box, null)) app.hand.learn(reading, w.strokes, taught = true)
+    }
+
     private val config get() = app.handwriting.config
     val on: Boolean get() = config.live && app.reader.reads(app.handwriting.language())
 
@@ -205,11 +222,19 @@ class LiveBeautify(private val app: AppState, private val editor: EditorState, p
             if (!finished && (i == last || last < 0 || i == last - 1 && gap < 0.42f * m.xHeight)) continue
             ids.forEach(fresh::remove)
             val text = w.text
-            if (!worth(w, box, m)) { words.removeAll { it.page == page && it.element == null && it.strokes.any(ids::contains) }; words += Word(page, ids, box, text, null); continue }
+            if (!worth(w, box, m)) { offer(page, w, box); words.removeAll { it.page == page && it.element == null && it.strokes.any(ids::contains) }; words += Word(page, ids, box, text, null); continue }
             if (!penUp()) { for (id in ids) fresh[id] = page; return true }
             if (!change(page, w, box, next?.let { InkSegmenter.metrics(it.strokes, m.xHeight) })) return editor.state.page(page) != null
         }
         return true
+    }
+
+    /** Keeps a doubtful word to be offered; what cannot be a word (a drawing, kept ink, a symbol) is not. */
+    private fun offer(page: String, w: ReadWord, box: InkMetrics) {
+        val ids = w.strokes.map { it.id }.toSet()
+        val others = unsure.filterNot { u -> u.page == page && u.word.strokes.any { it.id in ids } }
+        val doubtful = w.sure < config.liveCare.sure && w.text.any { it.isLetter() } && config.font.canDisplay(w.text) && w.strokes.none { it.brush.brushId == BrushIds.HIGHLIGHTER || it.id in kept }
+        unsure = if (doubtful) (others + Unsure(page, (listOf(w.text) + w.alternates).distinct().take(5), w, box)).takeLast(6) else others
     }
 
     private fun worth(w: ReadWord, box: InkMetrics, line: InkMetrics): Boolean {
@@ -248,6 +273,7 @@ class LiveBeautify(private val app: AppState, private val editor: EditorState, p
         val ops = old.mapNotNull { it.element }.map { Operation.RemoveElement(page, it) } + listOf(Operation.PutAsset(built.asset), Operation.PutElement(page, built.element))
         editor.perform(ops, HistoryKind.Text, "Beautify \"${w.text}\"")
         words -= old.toSet(); words += Word(page, ids, box, w.text, built.element.id, asks)
+        unsure = unsure.filterNot { u -> u.page == page && u.word.strokes.any { it.id in ids } }
         changed++; last = page to built.element.id
         if (w.sure >= LEARN) app.hand.learn(w.text, w.strokes, taught = false)
         return true

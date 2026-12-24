@@ -188,6 +188,23 @@ class DeskShellTest {
         }
     }
 
+    /** Found by the user: the tabs stayed where they were while the page moved away from them. */
+    @Test
+    fun theBookmarkTabsMoveWithTheirPage() = runTest {
+        val rig = rig(); val e = rig.editor
+        e.addBookmark(e.pages[0].id, "Exam"); advanceUntilIdle()
+        show(rig, 1360, 900) { w ->
+            w.frames()
+            val name = "Bookmark: Exam, page 1"
+            val before = w.bounds(name).top; val page = e.viewport.pageOriginY(0)
+            e.viewport.pan(0f, 200f); w.frames(4)
+            val moved = e.viewport.pageOriginY(0) - page
+            assertTrue(moved > 50f, "the page moved down: $moved")
+            assertTrue(w.bounds(name).top > before + 50f, "and its tab with it: ${w.bounds(name).top} from $before")
+        }
+        coroutineContext.cancelChildren()
+    }
+
     @Test
     fun aShortWindowKeepsTheInkChipWholeOnASideShelfAndScrollsTheShapeTray() = runTest {
         val rig = rig("Finger")

@@ -38,7 +38,7 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
 }
 
-val appVersion = "1.8.0"
+val appVersion = "1.8.1"
 
 // Explicit opt-in only. No dataset in the app, build inputs, test reports or normal test runs.
 tasks.register<JavaExec>("evaluateUji") {

@@ -1,6 +1,7 @@
 package app.anotelly.core.ink.recognition
 
 import app.anotelly.core.model.Stroke
+import app.anotelly.core.model.StrokePoints
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
@@ -149,7 +150,26 @@ class InkReader(private val nets: List<InkNet>, private val prices: WordPrices, 
      * Reads one line. [engine] gives the device engine's readings of some of the strokes; it is asked for each word once the words are known.
      */
     suspend fun line(strokes: List<Stroke>, engine: (suspend (List<Stroke>, before: String) -> List<String>)? = null, /** What stands before this ink on the line. */ start: String = ""): List<ReadWord> {
-        val ink = strokes.filter { it.points.size > 0 }
+        // A mouse or a finger draws shaky lines: a steadied copy is read, and the words keep the ink as it was written.
+        val written = strokes.filter { it.points.size > 0 }.associateBy { it.id }
+        return read(written.values.map(::steadied), engine, start).map { w -> ReadWord(w.strokes.map { written.getValue(it.id) }, w.text, w.alternates, w.sure, w.why) }
+    }
+
+    /** Smoothed twice over when the pressure never changes, which is what a mouse or a finger gives; a pen's ink is read as it is. */
+    private fun steadied(s: Stroke): Stroke {
+        val p = s.points; val n = p.size
+        if (n < 3 || (1 until n).any { p.pressure(it) != p.pressure(0) }) return s
+        var x = FloatArray(n) { p.x(it) }; var y = FloatArray(n) { p.y(it) }
+        repeat(2) {
+            val nx = x.copyOf(); val ny = y.copyOf()
+            for (i in 1 until n - 1) { nx[i] = (x[i - 1] + 2 * x[i] + x[i + 1]) / 4; ny[i] = (y[i - 1] + 2 * y[i] + y[i + 1]) / 4 }
+            x = nx; y = ny
+        }
+        return s.copy(points = StrokePoints.Builder(n).apply { for (i in 0 until n) add(x[i], y[i], p.pressure(i), p.tilt(i), p.azimuth(i), p.timeMs(i)) }.build())
+    }
+
+    private suspend fun read(strokes: List<Stroke>, engine: (suspend (List<Stroke>, before: String) -> List<String>)?, start: String): List<ReadWord> {
+        val ink = strokes
         val f = StrokeFeatures.of(ink) ?: return emptyList()
         val all = run(f); val o = all[0]
         // The engine may have seen the whole line better: the ink and the language decide.

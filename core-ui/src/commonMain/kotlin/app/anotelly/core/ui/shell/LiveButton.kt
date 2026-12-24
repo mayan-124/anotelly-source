@@ -38,6 +38,17 @@ internal fun LiveMenu(ctx: ShellContext, page: DsColors) = CompositionLocalProvi
 private fun LivePanel(ctx: ShellContext, modifier: Modifier) = Column(modifier, verticalArrangement = Arrangement.spacedBy(DsSpace.sm)) {
     val app = ctx.app; val e = ctx.editor; val c = Ds.colors
     LiveSwitch(app)
+    e.live?.let { live ->
+        @Suppress("UNUSED_EXPRESSION") e.version
+        val left = e.pages.getOrNull(e.viewport.currentPage)?.let { live.unsureOn(it.id) }.orEmpty()
+        if (left.isNotEmpty()) {
+            PopLabel("Left as your ink")
+            for (u in left.asReversed()) Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(DsSpace.xs), Alignment.CenterVertically) {
+                for (r in u.readings) DsChip(r, false, { live.accept(u, r) }, checkMark = false, compact = !LocalFingerSized.current)
+            }
+            Text("Not sure about these. Tap the right word to change it.", style = DsType.caption, color = c.onSurfaceMuted)
+        }
+    }
     val words = recentWords(e)
     if (words.isNotEmpty()) {
         PopLabel("Last words")

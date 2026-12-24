@@ -83,7 +83,7 @@ internal fun BoxScope.NotebookTabs(ctx: ShellContext) {
         val top = with(d) { vp.topCover.toDp() } + DsSpace.lg; val foot = with(d) { ctx.shell.footCover.toDp() } + DsSpace.lg
         val room = (maxHeight - top - foot).value; val each = ((room - 40f) / books.tabs.size - 6f).coerceIn(if (finger) 72f else 60f, 132f)
         Column(
-            Modifier.offset { IntOffset(maxOf(edge - wide, if (tight) shown - wide else 0f).toInt(), 0) }.padding(top = top, bottom = foot).width(TAB.dp)
+            Modifier.offset { IntOffset(maxOf(edge - wide, if (tight) shown - wide else 0f).toInt(), 0) }.padding(top = top, bottom = foot).besidePage(vp, with(d) { top.toPx() }).width(TAB.dp)
                 .pointerInput(tight) { if (tight) awaitPointerEventScope { while (true) { val ev = awaitPointerEvent(PointerEventPass.Initial); when (ev.type) { PointerEventType.Enter -> out = true; PointerEventType.Exit -> if (ev.changes.none { it.pressed }) out = false; else -> Unit } } } }
                 .verticalScroll(rememberScrollState()).blocksPen(editor, "notebookTabs").semantics { paneTitle = Words.say("Open notebooks") },
             verticalArrangement = Arrangement.spacedBy(6.dp),

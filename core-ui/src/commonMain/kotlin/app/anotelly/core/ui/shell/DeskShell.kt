@@ -103,6 +103,23 @@ private fun TopBarOnBand(page: DsColors, layout: ShellLayout, ctx: ShellContext,
     }
 }
 
+/**
+ * Keeps tabs beside the current page as it moves: they stay at the top of the window while the page is there too, start lower with a page
+ * that starts lower, and leave upwards with a page that ends. [top] is where they would stand, in the canvas's own pixels.
+ */
+internal fun Modifier.besidePage(vp: Viewport, top: Float) = layout { measurable, c ->
+    val p = measurable.measure(c)
+    layout(p.width, p.height) {
+        val page = vp.currentPage
+        var y = 0f
+        if (page in 0 until vp.layout.size) {
+            val from = vp.pageOriginY(page); val to = from + vp.layout.heights[page] * vp.scale
+            y = minOf(maxOf(top, from), to - p.height) - top
+        }
+        p.place(0, y.toInt())
+    }
+}
+
 /** A tab's words: "p2 Exam", or "Page 2" for a bookmark without a title of its own. */
 internal fun bookmarkLabel(title: String, page: Int): String =
     // A title the app made ("Page 2", stale after pages move) says nothing the number does not.
@@ -113,7 +130,7 @@ internal fun bookmarkLabel(title: String, page: Int): String =
  * past the page area the tabs stay in the column beside it. Nothing at all without bookmarks.
  */
 @Composable
-internal fun BoxScope.BookmarkTabs(ctx: ShellContext) {
+internal fun BoxScope.BookmarkTabs(ctx: ShellContext, /** Moves the tabs' area down with the page area, where that does not start at the top. */ clear: Modifier = Modifier) {
     val editor = ctx.editor
     @Suppress("UNUSED_EXPRESSION") editor.version
     val marks = editor.bookmarkRows()
@@ -121,7 +138,7 @@ internal fun BoxScope.BookmarkTabs(ctx: ShellContext) {
     val skin = deskTokens(Ds.colors.dark)
     val vp = editor.viewport
     val shape = RoundedCornerShape(topEnd = DeskRadius.paper, bottomEnd = DeskRadius.paper)
-    BoxWithConstraints(Modifier.matchParentSize()) {
+    BoxWithConstraints(Modifier.matchParentSize().then(clear)) {
         val room = constraints.maxWidth
         val column = with(LocalDensity.current) { DsSize.touch.roundToPx() }
         Column(
@@ -129,7 +146,7 @@ internal fun BoxScope.BookmarkTabs(ctx: ShellContext) {
                 val page = vp.currentPage
                 val right = if (page in 0 until vp.layout.size) vp.pageOriginX(page) + vp.layout.widths[page] * vp.scale else room.toFloat()
                 IntOffset(right.toInt().coerceIn(0, (room - column).coerceAtLeast(0)), 0)
-            }.padding(top = DsSpace.xl + DsSpace.sm, bottom = DsSpace.lg).verticalScroll(rememberScrollState()).blocksPen(editor, "bookmarkTabs"),
+            }.padding(top = DsSpace.xl + DsSpace.sm, bottom = DsSpace.lg).besidePage(vp, with(LocalDensity.current) { (DsSpace.xl + DsSpace.sm).toPx() }).verticalScroll(rememberScrollState()).blocksPen(editor, "bookmarkTabs"),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             for ((n, m) in marks.withIndex()) {
@@ -218,13 +235,14 @@ internal fun DeskBody(
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         // On a phone the floating bars must not lie on the page: it gets the room between them.
                         val docked = !hidden && float && layout.phone
-                        Row(Modifier.fillMaxSize().then(if (!docked) Modifier else Modifier.windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout.only(WindowInsetsSides.Top)))
-                            .padding(top = (FloatingLayout.HEIGHT + 2 * FloatingLayout.MARGIN).dp, bottom = if (ctx.shell.toolsAtFoot) (FloatingLayout.HEIGHT + 2 * FloatingLayout.MARGIN).dp else 0.dp))) {
+                        val clear = if (!docked) Modifier else Modifier.windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout.only(WindowInsetsSides.Top)))
+                            .padding(top = (FloatingLayout.HEIGHT + 2 * FloatingLayout.MARGIN).dp, bottom = if (ctx.shell.toolsAtFoot) (FloatingLayout.HEIGHT + 2 * FloatingLayout.MARGIN).dp else 0.dp)
+                        Row(Modifier.fillMaxSize().then(clear)) {
                             pageBox(Modifier.weight(1f).fillMaxHeight())
                             // Room beside the page area for the tabs when the page reaches its edge.
                             if (!hidden && marked) Spacer(Modifier.width(DsSize.touch))
                         }
-                        if (!hidden) BookmarkTabs(ctx)
+                        if (!hidden) BookmarkTabs(ctx, clear)
                         if (!hidden && float) FloatingBars(ctx, acts, docked = layout.phone)
                         // The Pages drawer takes the full width, over the tabs and their column.
                         if (panel == SidePanel.Pages) sidePanel(panel, layout, Modifier.align(Alignment.BottomCenter), windowHeight)

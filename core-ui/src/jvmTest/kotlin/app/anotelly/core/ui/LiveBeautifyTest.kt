@@ -50,6 +50,34 @@ class LiveBeautifyTest {
         coroutineContext.cancelChildren()
     }
 
+    @Test fun aWordLeftAsInkIsOfferedAndChangesWhenPicked() = runTest {
+        val (app, e) = editor(); val p = e.pages[0].id
+        // No reading is sure enough for this, so every word stays ink.
+        app.handwriting.update(app.handwriting.config.copy(liveCare = LiveCare.Careful))
+        val random = kotlin.random.Random(7)
+        // Shaky, as with a mouse: every point is pushed about.
+        for (s in line) e.addStroke(p, s.copy(points = StrokePoints.Builder().apply { for (i in 0 until s.points.size) add(s.points.x(i) + (random.nextFloat() - .5f) * 3f, s.points.y(i) + (random.nextFloat() - .5f) * 3f, .5f, timeMs = s.points.timeMs(i)) }.build())); advanceUntilIdle(); testScheduler.advanceTimeBy(5000); advanceUntilIdle()
+        val live = e.live!!; val left = live.unsureOn(p)
+        assertTrue(left.isNotEmpty(), "changed: ${e.changed().map { it.text }}")
+        val u = left.last(); val n = e.changed().size
+        live.accept(u, u.readings.first()); advanceUntilIdle()
+        assertEquals(n + 1, e.changed().size); assertTrue(live.unsureOn(p).none { it === u })
+        e.undo(); assertEquals(n, e.changed().size)
+        coroutineContext.cancelChildren()
+    }
+
+    /** Found by the user: written with a mouse, many words stayed ink. */
+    @Test fun shakyWritingAsFromAMouseIsStillRead() = runTest {
+        val (app, _) = editor(care = LiveCare.Normal); val reader = app.reader.get()
+        val clean = reader.line(line, null, "").map { it.text }
+        val random = kotlin.random.Random(1)
+        val shaky = line.map { s -> s.copy(points = StrokePoints.Builder().apply { for (i in 0 until s.points.size) add(s.points.x(i) + (random.nextFloat() - .5f) * 4.5f, s.points.y(i) + (random.nextFloat() - .5f) * 4.5f, .5f, timeMs = s.points.timeMs(i)) }.build()) }
+        val read = reader.line(shaky, null, "")
+        assertTrue(read.count { it.text in clean } >= clean.size - 1 && read.count { it.text in clean && it.sure >= LiveCare.Normal.sure } >= clean.size - 3, "${read.map { it.text to it.sure }}")
+        assertEquals(shaky.map { it.points }.toSet(), read.flatMap { w -> w.strokes.map { it.points } }.toSet(), "the words keep the ink as written")
+        coroutineContext.cancelChildren()
+    }
+
     @Test fun undoBringsTheInkBackForGood() = runTest {
         val (_, e) = editor(); val p = e.pages[0].id
         for (s in line) e.addStroke(p, s); advanceUntilIdle()

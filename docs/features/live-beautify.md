@@ -9,6 +9,10 @@ Goal (the user, 23 December 2026): write a word, go on to the next, and the word
 - **It gets used to the user** (`HandMemory`, `LetterMemory`, `HandState`): words the reader is very sure of (0.95) and every correction are kept as shapes, at most 320, on this device only. When a letter is read, the twelve most alike of the user's own letters have a say. Undo or "ink back" takes a word out again. "Teach it my handwriting" asks for 19 words. "Forget" deletes all. It works with both readers and with any later one.
 - Switch: top bar button or F7. Off by default. Careful (0.93), Normal (0.8), Eager (0.5). 14 fonts, last words with other readings.
 
+- **Words left as ink** (25 December 2026, the user: "many times it does not work"): when the reader is not sure enough, the word is listed in the Beautify panel with its readings; a tap changes it and teaches the hand. Still shallow: the last six only, and only those read since the notebook was opened.
+
+- **Mouse and finger writing** (25 December 2026): ink whose pressure never changes is smoothed before it is read (the stored ink is untouched). Measured on one sentence with made-up shakiness, not on real mouse writing: heavy shake, 0 of 16 words changed before, 16 after (15 right); with other shakiness 7 of 8 right and 6 sure enough to change.
+
 ## Data and licences
 - Standard: trained and tuned only on UJI Pen Characters v2, PluColl and Pendigits (CC BY 4.0).
 - Strong: also trained on UNIPEN (442 writers). Its Zenodo page says CC BY 4.0, the readme inside (1999) says research only. The user decided on 23 December 2026 to ship both and let people choose. **Before the app is published, ask the UNIPEN foundation.** To take it out: delete its line in `models.txt`, `strong.bin` and `strong.txt`.
