@@ -60,7 +60,8 @@ class RestoreReviewNavigationTest {
             }
 
             settle()
-            click("Library and backup")
+            click("Backup and sync")
+            click("Backup and restore")
             click("Restore backup")
             assertSame(preview, app.restorePreview)
             assertTrue(nodes().any { it.matches("Review backup") })

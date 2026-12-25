@@ -1,5 +1,7 @@
 package app.anotelly.core.ui
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,13 +46,15 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** Device pressure curve and sensitivity, the same on Android and Windows. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PressureSettings(position: Float, strength: Float, onPosition: (Float) -> Unit, onStrength: (Float) -> Unit) {
     val curve = pressureCurve(position)
     Column {
-        Label("Pressure curve")
+        Label("Pen pressure")
         Slider(position, onPosition, modifier = Modifier.width(260.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Wraps on a phone, where the button would otherwise be squeezed to a letter a line.
+        FlowRow(verticalArrangement = Arrangement.Center, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             CurveGraph(curve.exponent, Modifier.size(64.dp))
             WidthRamp(curve, strength, Modifier.size(width = 140.dp, height = 48.dp))
             val two = (curve.exponent * 100f).roundToInt() / 100f
@@ -64,7 +68,7 @@ fun PressureSettings(position: Float, strength: Float, onPosition: (Float) -> Un
             )
             TextButton(onClick = { onPosition(0.5f) }, enabled = abs(position - 0.5f) > 0.005f) { Text("Reset") }
         }
-        Explain("Soft: light touches already draw wide lines. Firm: you need to press harder. Applies to every stroke, also old ones, because notebooks keep the raw pressure.")
+        Explain("Soft: press lightly. Firm: press harder. Changes old strokes too.")
 
         Label("Sensitivity")
         Slider(strength, onStrength, valueRange = 0f..PressureStrength.MAX, modifier = Modifier.width(260.dp))
@@ -74,8 +78,7 @@ fun PressureSettings(position: Float, strength: Float, onPosition: (Float) -> Un
             TextButton(onClick = { onStrength(PressureStrength.DEFAULT) }, enabled = !isDefault) { Text("Reset") }
         }
         Explain(
-            "How much pressure changes the width. 100 %: the pen's normal range. 0 %: constant width. " +
-                "Markers, highlighters and textured brushes are not affected.",
+            "How much pressure changes width. Not for markers or textured brushes.",
         )
     }
 }
@@ -191,7 +194,7 @@ fun PressureTestArea(
             )
             TextButton(onClick = { state.clear() }) { Text("Clear") }
         }
-        Explain("If the highest value stays well under 100 % when you press hard, choose a softer curve.")
+        Explain("Stays under 100 %? Choose a softer curve.")
     }
 }
 

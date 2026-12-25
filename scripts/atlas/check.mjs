@@ -7,7 +7,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 // The files are modules for a browser; Node wants to be told so.
 const R = fileURLToPath(new URL('../../core-ui/src/commonMain/resources/atlas/', import.meta.url)), D = mkdtempSync(join(tmpdir(), 'atlas-check-'))
 for (const d of ['rooms', 'lib']) mkdirSync(join(D, d)); writeFileSync(join(D, 'package.json'), '{"type":"module"}')
-for (const f of ['scene.js', 'move.js', 'models.js', 'geo.js', 'rooms/life.js', 'rooms/science.js', 'lib/three.module.js', 'lib/three.core.js']) copyFileSync(join(R, f), join(D, f))
+for (const f of ['scene.js', 'move.js', 'models.js', 'geo.js', 'kit.js', 'info.js', 'rooms/life.js', 'rooms/science.js', 'rooms/chemistry.js', 'rooms/physics.js', 'rooms/world.js', 'rooms/tech.js', 'lib/three.module.js', 'lib/three.core.js']) copyFileSync(join(R, f), join(D, f))
+globalThis.matchMedia ??= () => ({ matches: false })
 process.on('exit', () => rmSync(D, { recursive: true, force: true }))
 const L=await import(pathToFileURL(join(D, 'rooms/life.js'))), S=await import(pathToFileURL(join(D, 'rooms/science.js'))); let tot=0,open=[]
 const chk=(n,m)=>{let t=0; for(const p of m.parts){ if(p.idx.length%3||!p.idx.length) console.log('EMPTY',n,p.name); for(const v of p.pos) if(!isFinite(v)){console.log('NaN',n,p.name);break} const E=new Map(); for(let i=0;i<p.idx.length;i+=3) for(const [a,b] of [[0,1],[1,2],[2,0]]){const x=p.idx[i+a],y=p.idx[i+b]; if(x>=p.pos.length/3) console.log('BAD INDEX',n); E.set(x+'-'+y,(E.get(x+'-'+y)??0)+1)} let o=0; for(const k of E.keys()){const [x,y]=k.split('-'); if(!E.has(y+'-'+x)) o++} if(o>0) open.push(`${n}/${p.name}:${o}`); t+=p.idx.length/3 } tot+=t; return t}
@@ -37,4 +38,34 @@ console.log(out.join('; ')); console.log('open surfaces',open.length,open.slice(
     pose(M, P); const off = Math.max(...bone.map((p, i) => Math.abs(size(p) - was[i]))), up = q.mid.z - z; pose(M, {}); let back = 0; for (let i = 0; i < rest.length; i++) back = Math.max(back, Math.abs(rest[i] - s.pos[i])); bad(n, off < .05 && up > 100 && back < 1e-3 && s.pos.every(isFinite), `bones keep their size within ${off.toFixed(3)} mm, the end rises ${up.toFixed(0)} mm`)
   }
   console.log(say.join('; '))
+}
+
+// The models that move: every choice and both ends of every slider, a few moments of play. Nothing may break,
+// every solid must be closed (it can be cut), every part must be explained, and a phone must be able to draw it.
+{
+  const { PartSet } = await import(pathToFileURL(join(D, 'scene.js'))), { about } = await import(pathToFileURL(join(D, 'info.js')))
+  const { readFileSync, existsSync } = await import('node:fs'), ids = [], lines = [], fail = m => { console.log('FAIL', m); process.exitCode = 1 }
+  const taken = new Set([...readFileSync(join(R, 'atlas.js'), 'utf8').split('const M = {')[1].split('\n}\n')[0].matchAll(/(?:^|[ {])([a-z]+): \[(?:O|'[a-z]+'), '[A-Z0-9]/gm)].map(m => m[1]))
+  for (const f of ['chemistry', 'physics', 'world', 'tech']) for (const [id, [, name, , sim]] of Object.entries((await import(pathToFileURL(join(D, 'rooms', f + '.js')))).SIMS)) {
+    if (taken.has(id) || ids.includes(id)) fail(id + ' is used twice'); ids.push(id); if (!existsSync(join(R, 'thumbs', id + '.webp'))) fail(id + ' has no picture')
+    const cases = [{ ...sim.vals }]; for (const c of sim.ctl(sim.vals)) if (c.o) for (const [o] of c.o) cases.push({ ...sim.vals, [c.k]: o })
+    for (const base of [...cases]) { const C = sim.ctl(base); for (const c of C) if (!c.o && !c.b) for (const x of [c.a, c.z]) cases.push({ ...base, [c.k]: x }); for (const c of C) if (c.o) for (const [o] of c.o) cases.push({ ...base, [c.k]: o }) }
+    const seen = new Set(); let most = 0, n = 0
+    for (const v of cases) {
+      const key = JSON.stringify(v); if (seen.has(key)) continue; seen.add(key); n++
+      try {
+        const m = sim.build(v), tris = m.parts.reduce((a, p) => a + p.idx.length / 3, 0); most = Math.max(most, tris)
+        if (new Set(m.parts.map(p => p.id)).size !== m.parts.length) fail(`${id} two parts with one id ${key}`)
+        for (const p of m.parts) if (!m.info?.[p.name] && !about(p.name)) fail(`${id}: nothing said about "${p.name}"`)
+        if (n <= 12) for (const p of m.parts) if (!p.open) { const E = new Map(); for (let i = 0; i < p.idx.length; i += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) E.set(p.idx[i + a] + '-' + p.idx[i + b], 1); let o = 0; for (const k of E.keys()) { const [x, y] = k.split('-'); if (!E.has(y + '-' + x)) o++ } if (o) fail(`${id}/${p.name} is open at ${o} edges`) }
+        const set = new PartSet(m.parts)
+        for (const t of [0, .7, 3.1]) sim.pose?.(set, v, t)
+        if (!set.pos.every(Number.isFinite)) fail(`${id} has a corner nowhere ${key}`)
+        for (const p of set.parts) if (![p.move.x, p.move.y, p.move.z, p.scale].every(Number.isFinite)) fail(`${id}/${p.name} is moved nowhere ${key}`)
+        const said = sim.say(v); if (/NaN|undefined|Infinity/.test(said)) fail(`${id} says ${said.slice(0, 200)} for ${key}`)
+      } catch (e) { fail(`${id} ${key} ${e.stack.split('\n').slice(0, 3).join(' | ')}`) }
+    }
+    if (most > 60000) fail(`${id} has ${most} triangles`); lines.push(`${id} ${n} cases ${Math.round(most / 1000)}k`)
+  }
+  console.log(lines.join('; '))
 }

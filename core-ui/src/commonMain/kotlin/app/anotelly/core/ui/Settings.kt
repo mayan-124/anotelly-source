@@ -627,8 +627,8 @@ fun SettingsScreen(
     actions: PlatformActions,
     versionName: String,
     onPenTest: (() -> Unit)?,
-    /** Replaces the Input section with platform settings (Windows: pen input and pressure). */
-    inputSection: (@Composable () -> Unit)? = null,
+    /** Replaces the pen settings with the platform's own (Windows): the everyday ones, and with [more] the rest. */
+    inputSection: (@Composable (more: Boolean) -> Unit)? = null,
 ) {
     DeskSkin(app) {
         app.restorePreview?.let { RestoreDialog(app, it) }
@@ -685,15 +685,14 @@ internal fun ThemeTiles(s: AppSettings) {
 
 @Composable
 internal fun DarkPaperSetting(s: AppSettings) {
-    SwitchRow("Dark paper in dark mode", "Pages turn dark grey; ink colours stay as written.", s.darkPaper) { s.updateDarkPaper(it) }
+    SwitchRow("Dark paper in dark mode", "Dark pages. Ink colours stay.", s.darkPaper) { s.updateDarkPaper(it) }
 }
 
 @Composable
 internal fun FingerDrawsSetting(s: AppSettings) {
     SwitchRow(
         "Finger draws",
-        "Off (recommended with a stylus): fingers pan and zoom, the stylus writes. " +
-            "On: one finger draws, two fingers pan and zoom. Fingers are ignored while the stylus is near.",
+        "On: a finger draws. Off: it moves the page.",
         s.fingerDraws,
     ) { s.updateFingerDraws(it) }
 }
@@ -705,18 +704,23 @@ internal fun PressureBlock(s: AppSettings) {
 }
 
 @Composable
+internal fun ScribbleEraseSetting(s: AppSettings) {
+    val g = s.penGestures
+    SwitchRow("Scribble to erase", "Scratch over ink to erase it.", g.scribbleErase) { s.updatePenGestures(g.copy(scribbleErase = it)) }
+}
+
+@Composable
 internal fun PenGestureSettings(s: AppSettings) {
     val g = s.penGestures
-    SwitchRow("Scribble to erase", "Rub back and forth over ink with an ink pen to remove it. Undo is offered each time.", g.scribbleErase) { s.updatePenGestures(g.copy(scribbleErase = it)) }
-    SwitchRow("Keep snapped shapes editable", "A shape you hold to snap can be resized, filled and changed. Off keeps it as ink.", g.editableShapes) { s.updatePenGestures(g.copy(editableShapes = it)) }
-    SwitchRow("Straight highlighter", "Nearly straight highlighter strokes become straight lines.", g.straightHighlighter) { s.updatePenGestures(g.copy(straightHighlighter = it)) }
+    SwitchRow("Let me change drawn shapes", "Resize or fill shapes later.", g.editableShapes) { s.updatePenGestures(g.copy(editableShapes = it)) }
+    SwitchRow("Straight highlighter", "Makes highlighter lines straight.", g.straightHighlighter) { s.updatePenGestures(g.copy(straightHighlighter = it)) }
 }
 
 @Composable
 internal fun HighlighterOrderSetting(s: AppSettings) {
     SwitchRow(
         "Highlighter behind ink",
-        "Your writing stays crisp under a highlight, on the page and in exports. Off shows strokes in the order you drew them.",
+        "Keeps writing clear under highlights.",
         s.highlighterBehind,
     ) { s.updateHighlighterBehind(it) }
 }
@@ -724,15 +728,15 @@ internal fun HighlighterOrderSetting(s: AppSettings) {
 @Composable
 internal fun DiagnosticsSetting(s: AppSettings) {
     SwitchRow(
-        "Frame-time panel",
-        "Shows how long each drawing step takes, over the page. Off by default.",
+        "Show drawing speed",
+        "Shows how fast drawing is.",
         s.diagnosticsOverlay,
     ) { s.updateDiagnosticsOverlay(it) }
 }
 
 @Composable
 internal fun PenTestButton(onPenTest: () -> Unit) {
-    OutlinedButton(onClick = onPenTest) { Text("Pen test and debug overlay") }
+    OutlinedButton(onClick = onPenTest) { Text("Test the pen") }
 }
 
 @Composable
@@ -747,7 +751,7 @@ internal fun BrushQualityBlock(s: AppSettings) {
         for (m in LiveDrawing.entries) FilterChip(s.liveDrawing == m, { s.updateLiveDrawing(m) }, label = { Text(m.label) })
     }
     Text(s.liveDrawing.detail, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
-    Text("Takes effect the next time you open a notebook.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text("Works after you reopen a notebook.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 }
 
@@ -766,12 +770,7 @@ internal fun hasBackup(actions: PlatformActions) =
 @Composable
 internal fun BackupSettings(app: AppState, actions: PlatformActions) {
     ScheduleControls(app, actions)
-    Text(
-        "A backup is one file with every notebook, its PDF and its full edit history. " +
-            "Preview before restoring. Existing notebooks stay untouched unless you select them for replacement.",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    Text("All notebooks in one file. Restore shows a preview first.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
         actions.backupAll?.let { OutlinedButton(onClick = it) { Text("Back up all notebooks") } }
         actions.restoreBackup?.let { OutlinedButton(onClick = it) { Text("Restore backup") } }
@@ -790,23 +789,23 @@ internal fun LayoutSettings(s: AppSettings) {
         FilterChip(!simple && s.floatingBar, { bar(true) }, label = { Text("Floating") })
         FilterChip(!simple && !s.floatingBar, { bar(false) }, label = { Text("Shelf") })
     }
-    if (!simple && s.floatingBar) SwitchRow("All buttons in the toolbar", "Off keeps the bar short: the other buttons are under + and More.", s.fullBar) { s.updateFullBar(it) }
+    if (!simple && s.floatingBar) SwitchRow("All buttons in the toolbar", "Off: extra buttons are under + and More.", s.fullBar) { s.updateFullBar(it) }
     if (!simple && !s.floatingBar) {
     Label("Tool shelf position")
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (e in ShelfEdge.entries) FilterChip(s.shelfEdge == e, { s.updateShelfEdge(e) }, label = { Text(e.label) })
     }
     Text(
-        "Also in More > View. Until you choose, the shelf is at the top on a tablet, at the bottom on a phone and on the left on Windows.",
+        "Also in More > View.",
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     }
     SwitchRow(
         "Left-handed layout",
-        "Mirrors Desk controls for left-handed use, including the default shelf position on Windows.",
+        "Flips the controls for the left hand.",
         s.leftHanded,
     ) { s.updateLeftHanded(it) }
-    SwitchRow("Quick colours in the tool shelf", "Your colours and widths, one tap each, when the window has room.", s.quickInkShown) { s.updateQuickInkShown(it) }
+    SwitchRow("Quick colours in the tool shelf", "Colours and widths, one tap away.", s.quickInkShown) { s.updateQuickInkShown(it) }
     var arranging by remember { mutableStateOf(false) }
     OutlinedButton(onClick = { arranging = true }) { Text("Arrange the tools…") }
     if (arranging) app.anotelly.core.ui.shell.ArrangeToolsDialog(s) { arranging = false }
@@ -820,7 +819,7 @@ internal fun DeveloperSettings(app: AppState) {
         for (t in DesignTheme.entries) FilterChip(s.designTheme == t, { s.updateDesignTheme(t) }, label = { Text(t.label) })
     }
     Text(
-        "Neutral is the only theme for now; another can be added later. The theme colours the whole app.",
+        "Only one theme for now.",
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     OutlinedButton(onClick = { app.openGallery() }) { Text("Component gallery") }
@@ -829,20 +828,15 @@ internal fun DeveloperSettings(app: AppState) {
 
 @Composable
 internal fun SampleSetting(app: AppState) {
-    Text("The sample notebook shows the pen, highlighter, to-do lists, recall tape and flashcards on pages you can change.", style = MaterialTheme.typography.bodyMedium)
+    Text("Try the tools on example pages.", style = MaterialTheme.typography.bodyMedium)
     OutlinedButton(onClick = { app.back(); app.library.openSample() }) { Text("Open a new sample notebook") }
 }
 
 @Composable
 internal fun AboutSettings(app: AppState, versionName: String) {
     Text("Anotelly $versionName", style = MaterialTheme.typography.bodyMedium)
-    Text(
-        "Note file format version ${app.formatVersion}. Open-source components are listed in LICENSES.md.",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
     app.updates?.let { u ->
-        SwitchRow("Tell me about new versions", "Asks GitHub once a day. Nothing about you or your notes is sent.", app.settings.updateCheck) { app.settings.updateUpdateCheck(it) }
+        SwitchRow("Tell me about new versions", "Checks GitHub daily. Sends nothing about you.", app.settings.updateCheck) { app.settings.updateUpdateCheck(it) }
         val percent = u.percent; val newer = u.available
         when {
             percent != null -> Text("Downloading $percent%", style = MaterialTheme.typography.bodyMedium)
@@ -852,6 +846,15 @@ internal fun AboutSettings(app: AppState, versionName: String) {
         u.said?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
     if (app.crash?.last != null) TextButton(onClick = { app.crash?.showing = true }) { Text("Report of the last crash") }
+}
+
+@Composable
+internal fun LicenceSettings(app: AppState) {
+    Text(
+        "Note file format version ${app.formatVersion}. Open-source components are listed in LICENSES.md.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
     Text(Notices.READER_DATA, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (LocalAndroidUi.current) Text(Notices.MATERIAL, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     var showLicences by remember { mutableStateOf(false) }

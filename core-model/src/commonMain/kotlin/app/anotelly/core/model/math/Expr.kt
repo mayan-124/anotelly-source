@@ -74,6 +74,8 @@ class MathParser(text: String, private val refs: Boolean = false) {
 
     fun parse(): Expr {
         if (s.isBlank()) throw MathException("Nothing to work out yet")
+        // Each bracket is a step deeper: without a limit, thousands of them end the app.
+        if (s.length > 1000) throw MathException("This formula is too long")
         val e = sum()
         skip()
         if (i < s.length) throw MathException(if (s[i] == ')') "There is a ) too many" else "Cannot read \"${s.substring(i).take(12)}\"")
@@ -175,6 +177,8 @@ class MathParser(text: String, private val refs: Boolean = false) {
     private fun range(a: Expr, b: Expr): List<Expr> {
         val from = (a as? Expr.Var)?.let { CellRef.parse(it.name) }; val to = (b as? Expr.Var)?.let { CellRef.parse(it.name) }
         if (from == null || to == null) throw MathException("A range looks like A1:A5")
+        // A1:ZZ9999 would be seven million cells.
+        if ((kotlin.math.abs(from.row - to.row) + 1L) * (kotlin.math.abs(from.col - to.col) + 1) > 4000) throw MathException("This range is too large")
         val out = ArrayList<Expr>()
         for (r in minOf(from.row, to.row)..maxOf(from.row, to.row)) for (c in minOf(from.col, to.col)..maxOf(from.col, to.col)) out += Expr.Var(CellRef(r, c).toString())
         return out

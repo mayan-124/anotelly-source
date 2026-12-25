@@ -6,6 +6,13 @@ import * as THREE from './lib/three.module.js'
 export const KINDS = { plain: [.5, 0, 0, .1], bone: [.62, .5, 1, .12], cartilage: [.35, .25, 1, .3], muscle: [.5, .8, 2, .18], tendon: [.4, .5, 2, .2], artery: [.32, .3, 3, .2], vein: [.34, .3, 3, .2], nerve: [.42, .3, 2, .25], organ: [.36, .75, 4, .25], brain: [.4, .5, 4, .25], fat: [.45, .8, 5, .35], skin: [.6, .35, 5, .35], glass: [.12, 0, 0, .5], metal: [.28, .1, 0, 0], facet: [.4, 0, 0, .1], gloss: [.22, 0, 0, .15], soft: [.7, .4, 5, .3] }
 const KIND_LIST = Object.keys(KINDS), ROW = 128, TEX = 4
 
+/**
+ * Phones and tablets draw the light way: plainer surfaces, fewer pixels while the model moves, 30 pictures a second when it turns by
+ * itself. Their graphics chips are many times weaker than a PC's, and the full way made them stall or lose the picture.
+ */
+const lost = () => { try { return +sessionStorage.getItem('atlas-lost') || 0 } catch { return 0 } }
+export const LOW = /Android|iPhone|iPad/i.test(navigator.userAgent) || matchMedia('(pointer: coarse) and (hover: none)').matches || lost() > 0
+
 const NOISE = `
 uniform highp sampler3D uN;
 float n3(vec3 x){vec3 i=floor(x),f=x-i;return textureLod(uN,(i+f*f*(3.-2.*f)+.5)/32.,0.).r;}
@@ -13,6 +20,9 @@ float fb(vec3 p){return n3(p)*.5+n3(p*2.03)*.25+n3(p*4.1)*.125+n3(p*8.3)*.0625;}
 // The grain of a surface by its nature: 1 pores, 2 fibres along the part, 3 faint rings, 4 mottled with fine vessels, 5 soft lumps.
 float grain(vec3 p,float g,vec3 ax){
   float o=0.;if(g<.5)return o;
+#ifdef LOWQ
+  return n3(p*1.2)*.7+.07;
+#endif
   if(g<1.5)return fb(p*.9)*.6+n3(p*5.)*.25;
   if(g<2.5){vec3 q=p-ax*dot(p,ax)*.93;return fb(q*1.3)*.75+n3(q*4.)*.4;}
   if(g<3.5)return n3(p*2.)*.5;
@@ -47,25 +57,39 @@ export class PartSet {
       p.color = new THREE.Color(p.color ?? '#c9b79c'); p.alpha = p.alpha ?? 1; p.base = p.alpha; p.hidden = !!p.hidden; p.off = new THREE.Vector3(); p.move = new THREE.Vector3(); p.scale = 1
     })
     this.box = box; this.center = box.getCenter(new THREE.Vector3()); this.radius = box.getSize(new THREE.Vector3()).length() / 2; this.pos = pos; this.nor = nor; this.idx = idx
-    const g = this.geometry = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('pid', new THREE.BufferAttribute(pid, 1)); g.setAttribute('ao', new THREE.BufferAttribute(ao, 1)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.boundingSphere = new THREE.Sphere(this.center, this.radius * 6)
+    // The card gets its own list of triangles with only what is shown in it: see prepare().
+    const A = { position: new THREE.BufferAttribute(pos, 3), normal: new THREE.BufferAttribute(nor, 3), pid: new THREE.BufferAttribute(pid, 1), ao: new THREE.BufferAttribute(ao, 1) }
+    this.list = new THREE.BufferAttribute(new Uint32Array(ni), 1); this.list.setUsage(THREE.DynamicDrawUsage); this.cls = new Int8Array(parts.length).fill(-1); this.stale = true
+    const geo = () => { const g = new THREE.BufferGeometry(); for (const k in A) g.setAttribute(k, A[k]); g.setIndex(this.list); g.boundingSphere = new THREE.Sphere(this.center, this.radius * 6); return g }
+    const g = this.geometry = geo(); this.clearGeo = geo(); this.pickGeo = geo()
+    // Outer parts first: what lies behind them then costs the card next to nothing.
+    const out = p => Math.hypot(p.mid.x - this.center.x, p.mid.y - this.center.y); this.order = parts.map((_, i) => i).sort((a, b) => out(parts[b]) - out(parts[a]))
     this.table = new PartTable(parts.length); this.u = { uT: { value: this.table.t }, uCut: { value: new THREE.Vector4(0, 0, 0, 1e9) }, uG: { value: 1 / (this.radius * .02) * this.grainScale }, uTime: { value: 0 }, uFocus: { value: 0 } }
-    this.group = new THREE.Group(); this.solid = new THREE.Mesh(g, this.material(false)); this.clear = new THREE.Mesh(g, this.material(true)); this.clear.renderOrder = 5; this.solid.frustumCulled = this.clear.frustumCulled = false
+    this.group = new THREE.Group(); this.solid = new THREE.Mesh(g, this.material(false)); this.clear = new THREE.Mesh(this.clearGeo, this.material(true)); this.clear.renderOrder = 5; this.solid.frustumCulled = this.clear.frustumCulled = false
     this.caps = new THREE.Group(); this.group.add(this.solid, this.clear, this.caps); this.pickMat = this.picker(); this.refresh()
   }
   material(clear) {
-    const m = new THREE.MeshStandardMaterial({ roughness: .5, metalness: 0, side: clear ? THREE.FrontSide : THREE.DoubleSide, transparent: clear, depthWrite: !clear })
+    const look = { side: clear ? THREE.FrontSide : THREE.DoubleSide, transparent: clear, depthWrite: !clear }
+    const m = LOW ? new THREE.MeshLambertMaterial(look) : new THREE.MeshStandardMaterial({ roughness: .5, metalness: 0, ...look })
+    if (LOW) m.defines = { LOWQ: '' }
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, this.u, { uN: GRAIN })
-      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float pid;attribute float ao;varying vec3 vP;varying vec3 vW;varying float vAo;flat varying float vI;varying vec3 vN0;${READ}`)
-        .replace('#include <begin_vertex>', `vec4 t1=pt(pid,1.),t3=pt(pid,3.);vec3 transformed=(position-t3.xyz)*t3.w+t3.xyz+t1.xyz;vP=position;vAo=ao;vI=pid;vN0=normal;vW=transformed;`)
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec4 uCut;uniform float uG;uniform float uFocus;varying vec3 vP;varying vec3 vW;varying float vAo;flat varying float vI;varying vec3 vN0;${READ}${NOISE}`)
-        .replace('#include <clipping_planes_fragment>', `vec4 c0=pt(vI,0.);if(dot(vW,uCut.xyz)>uCut.w&&fract(pt(vI,2.).w)<.1)discard;${clear ? 'if(c0.a>=.995||c0.a<=.01)discard;' : 'if(c0.a<.995)discard;'}
-          vec4 c1=pt(vI,1.),c2=pt(vI,2.);float kd=floor(c2.w+.5);float gr=0.,live=0.,rough=.5,sss=.1;
-          ${KIND_LIST.map((k, i) => `if(kd==${i}.){rough=${KINDS[k][0].toFixed(3)};live=${KINDS[k][1].toFixed(3)};gr=${KINDS[k][2].toFixed(1)};sss=${KINDS[k][3].toFixed(3)};}`).join('')}
+      // What holds for a whole part is read once for each corner and handed on: reading it for each dot on screen was dear.
+      const hand = 'flat varying vec4 vC0;flat varying vec4 vC1;flat varying vec4 vC2;flat varying vec4 vK;'
+      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float pid;attribute float ao;varying vec3 vP;varying vec3 vW;varying float vAo;varying vec3 vN0;${hand}${READ}`)
+        .replace('#include <begin_vertex>', `vec4 t1=pt(pid,1.),t3=pt(pid,3.);vec3 transformed=(position-t3.xyz)*t3.w+t3.xyz+t1.xyz;vP=position;vAo=ao;vN0=normal;vW=transformed;
+          vC0=pt(pid,0.);vC1=t1;vC2=pt(pid,2.);float k0=floor(vC2.w+.5);vK=vec4(.5,0.,0.,.1);
+          ${KIND_LIST.map((k, i) => `if(k0==${i}.)vK=vec4(${KINDS[k][0].toFixed(3)},${KINDS[k][1].toFixed(3)},${KINDS[k][2].toFixed(1)},${KINDS[k][3].toFixed(3)});`).join('')}`)
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec4 uCut;uniform float uG;uniform float uFocus;varying vec3 vP;varying vec3 vW;varying float vAo;varying vec3 vN0;${hand}${NOISE}`)
+        .replace('#include <clipping_planes_fragment>', `vec4 c0=vC0,c1=vC1,c2=vC2;
+#ifdef CUT
+          if(dot(vW,uCut.xyz)>uCut.w&&fract(c2.w)<.1)discard;
+#endif
+          float kd=floor(c2.w+.5),rough=vK.x,live=vK.y,gr=vK.z,sss=vK.w;
           vec3 gp=vP*uG;float gn=grain(gp,gr,c2.xyz);`)
         .replace('#include <color_fragment>', `float lift=(gn-.42)*live;diffuseColor.rgb=c0.rgb*(1.+lift*.75);diffuseColor.rgb=mix(diffuseColor.rgb,c0.rgb*c0.rgb*1.15,clamp(live*(n3(gp*.13)-.45),0.,.6));`)
         .replace('#include <roughnessmap_fragment>', `float roughnessFactor=clamp(rough+lift*.25,.08,1.);`)
-        .replace('#include <normal_fragment_maps>', `if(kd==${KIND_LIST.indexOf('facet')}.){normal=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)))*(gl_FrontFacing?1.:-1.);if(dot(normal,vViewPosition)<0.)normal=-normal;}if(gr>.5){float e=.06;vec3 bn=normalize(vN0);float px=length(fwidth(gp));float fade=1.-smoothstep(.25,1.2,px);if(fade>.01){vec3 gd=vec3(grain(gp+vec3(e,0,0),gr,c2.xyz),grain(gp+vec3(0,e,0),gr,c2.xyz),grain(gp+vec3(0,0,e),gr,c2.xyz))-gn;gd-=bn*dot(gd,bn);normal=normalize(normal-normalize(mat3(viewMatrix)*gd+1e-6)*min(length(gd)/e*.16*live*fade,.5));}}`)
+        .replace('#include <normal_fragment_maps>', `if(kd==${KIND_LIST.indexOf('facet')}.){normal=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)))*(gl_FrontFacing?1.:-1.);if(dot(normal,vViewPosition)<0.)normal=-normal;}\n#ifndef LOWQ\n if(gr>.5){float e=.06;vec3 bn=normalize(vN0);float px=length(fwidth(gp));float fade=1.-smoothstep(.25,1.2,px);if(fade>.01){vec3 gd=vec3(grain(gp+vec3(e,0,0),gr,c2.xyz),grain(gp+vec3(0,e,0),gr,c2.xyz),grain(gp+vec3(0,0,e),gr,c2.xyz))-gn;gd-=bn*dot(gd,bn);normal=normalize(normal-normalize(mat3(viewMatrix)*gd+1e-6)*min(length(gd)/e*.16*live*fade,.5));}}\n#endif\n`)
         .replace('#include <aomap_fragment>', `float occ=mix(1.,vAo,.85);reflectedLight.indirectDiffuse*=occ;reflectedLight.indirectSpecular*=occ*occ;reflectedLight.directDiffuse*=mix(1.,occ,.45);reflectedLight.directSpecular*=occ;`)
         .replace('#include <opaque_fragment>', `float fr=pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),2.4);outgoingLight+=diffuseColor.rgb*fr*sss*1.2;
           outgoingLight=mix(outgoingLight,outgoingLight*.35+vec3(.02),uFocus*(1.-step(.5,c1.w)));if(c1.w>.5){outgoingLight=mix(outgoingLight,vec3(.18,.72,.78),.18+fr*.55);}if(c1.w>1.5){outgoingLight=mix(outgoingLight,vec3(1.,.42,.25),.45);}
@@ -77,20 +101,40 @@ export class PartSet {
   picker() {
     return new THREE.ShaderMaterial({ uniforms: this.u, side: THREE.DoubleSide, glslVersion: THREE.GLSL3,
       vertexShader: `in float pid;flat out float vI;out vec3 vW;${READ}void main(){vec4 t1=pt(pid,1.),t3=pt(pid,3.);vec3 p=(position-t3.xyz)*t3.w+t3.xyz+t1.xyz;vI=pid;vW=p;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
-      fragmentShader: `precision highp float;uniform vec4 uCut;flat in float vI;in vec3 vW;out vec4 o;${READ}void main(){if(dot(vW,uCut.xyz)>uCut.w&&fract(pt(vI,2.).w)<.1||pt(vI,0.).a<.3)discard;float i=vI+1.;o=vec4(mod(i,256.)/255.,mod(floor(i/256.),256.)/255.,floor(i/65536.)/255.,1.);}` })
+      fragmentShader: `precision highp float;uniform vec4 uCut;flat in float vI;in vec3 vW;out vec4 o;${READ}void main(){if(pt(vI,0.).a<.3)discard;
+#ifdef CUT
+if(dot(vW,uCut.xyz)>uCut.w&&fract(pt(vI,2.).w)<.1)discard;
+#endif
+float i=vI+1.;o=vec4(mod(i,256.)/255.,mod(floor(i/256.),256.)/255.,floor(i/65536.)/255.,1.);}` })
   }
   /** Writes what is shown of part [i], or of all. */
   refresh(i) {
     if (i === undefined) { for (let k = 0; k < this.parts.length; k++) this.refresh(k); return }
     const p = this.parts[i]; this.table.set(i, 0, p.color.r, p.color.g, p.color.b, p.hidden ? 0 : p.alpha); this.table.set(i, 1, p.off.x + p.move.x, p.off.y + p.move.y, p.off.z + p.move.z, p.mark ?? 0); this.table.set(i, 2, p.axis.x, p.axis.y, p.axis.z, Math.max(0, KIND_LIST.indexOf(p.kind)) + (p.whole ? .25 : 0)); this.table.set(i, 3, p.mid.x, p.mid.y, p.mid.z, p.scale)
+    const a = p.hidden ? 0 : p.alpha, cls = a >= .995 ? 1 : a > .01 ? 2 : 0; if (this.cls[i] !== cls) { this.cls[i] = cls; this.stale = true }
   }
+  /** Before a picture: lists what is drawn, the opaque parts and then the see-through ones. Hidden parts cost nothing. */
+  prepare() {
+    if (!this.stale) return; this.stale = false; const list = this.list.array; let n = 0
+    const put = c => { for (const i of this.order) if (this.cls[i] === c) { const p = this.parts[i]; list.set(this.idx.subarray(p.i0, p.i0 + p.idx.length), n); n += p.idx.length } }
+    put(1); const solid = n; put(2)
+    if (n) { this.list.clearUpdateRanges(); this.list.addUpdateRange(0, n); this.list.needsUpdate = true }
+    this.geometry.setDrawRange(0, solid); this.clearGeo.setDrawRange(solid, n - solid); this.pickGeo.setDrawRange(0, n); this.solid.visible = solid > 0; this.clear.visible = n > solid
+  }
+  /** The test for the cut is only in the program while there is a cut: with it, the card cannot skip what is hidden behind. */
+  cutting(on) {
+    if (!!this.isCut === on) return; this.isCut = on
+    for (const m of [this.solid.material, this.clear.material, this.pickMat]) { m.defines ??= {}; if (on) m.defines.CUT = ''; else delete m.defines.CUT; m.needsUpdate = true }
+  }
+  /** Moves the cut without closing what it opens: for while a slider is dragged on a weak device. */
+  preview(plane) { this.uncap(); this.cutting(!!plane); if (plane) this.u.uCut.value.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant) }
   shown(i) { const p = this.parts[i]; return !p.hidden && p.alpha > .01 }
   /** Pulls the parts apart by [k] (0 to 1) from the middle of what is shown. */
   explode(k, how) {
     const c = new THREE.Vector3(); let n = 0; this.parts.forEach((p, i) => { if (this.shown(i)) { c.add(p.mid); n++ } }); if (n) c.divideScalar(n)
     this.parts.forEach((p, i) => { const v = p.mid.clone().sub(c); if (how === 'body') { v.z *= .55; const r = Math.hypot(v.x, v.y); v.multiplyScalar(1 + 40 / (r + 40)) } p.off.copy(v.multiplyScalar(k * (how === 'body' ? .9 : 1.5))); this.refresh(i) })
   }
-  dispose() { this.geometry.dispose(); this.solid.material.dispose(); this.clear.material.dispose(); this.pickMat.dispose(); this.table.t.dispose(); this.uncap() }
+  dispose() { this.geometry.dispose(); this.clearGeo.dispose(); this.pickGeo.dispose(); this.solid.material.dispose(); this.clear.material.dispose(); this.pickMat.dispose(); this.table.t.dispose(); this.uncap() }
   uncap() { for (const m of [...this.caps.children]) { m.geometry.dispose(); m.material.dispose(); this.caps.remove(m) } }
 
   /** Moves the corners of part [i]: [f](corner, place) writes the new place. Light, cuts, ruler and picking follow. */
@@ -111,7 +155,7 @@ export class PartSet {
 
   /** Cuts everything beyond the plane away and closes what was opened. Returns the area of each cut face. */
   cut(plane) {
-    this.uncap(); if (!plane) { this.u.uCut.value.set(0, 0, 0, 1e9); return [] }
+    this.uncap(); this.cutting(!!plane); if (!plane) { this.u.uCut.value.set(0, 0, 0, 1e9); return [] }
     const { normal: n, constant: w } = plane; this.u.uCut.value.set(n.x, n.y, n.z, w); const faces = []
     const ux = Math.abs(n.x) < .8 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0), U = ux.cross(n).normalize(), V = n.clone().cross(U)
     this.parts.forEach((p, i) => {
@@ -126,7 +170,7 @@ export class PartSet {
     faces.forEach((f, k) => {
       const p = this.parts[f.i], g = new THREE.BufferGeometry(), m = f.pos, sh = Math.min(k, 60) * eps + eps; for (let q = 0; q < m.length; q += 3) { m[q] += n.x * sh; m[q + 1] += n.y * sh; m[q + 2] += n.z * sh }
       g.setAttribute('position', new THREE.BufferAttribute(m, 3)); g.setIndex(f.idx); const nn = new Float32Array(m.length); for (let q = 0; q < nn.length; q += 3) { nn[q] = n.x; nn[q + 1] = n.y; nn[q + 2] = n.z } g.setAttribute('normal', new THREE.BufferAttribute(nn, 3))
-      const col = (p.inside ? new THREE.Color(p.inside) : p.color.clone().lerp(new THREE.Color(p.kind === 'bone' ? '#d9b48c' : '#ffffff'), p.kind === 'bone' ? .45 : .12)), mat = new THREE.MeshStandardMaterial({ color: col, roughness: .75, side: THREE.DoubleSide, transparent: p.alpha < 1, opacity: Math.min(1, p.alpha + .25) }), G = this.u.uG
+      const col = (p.inside ? new THREE.Color(p.inside) : p.color.clone().lerp(new THREE.Color(p.kind === 'bone' ? '#d9b48c' : '#ffffff'), p.kind === 'bone' ? .45 : .12)), look = { color: col, side: THREE.DoubleSide, transparent: p.alpha < 1, opacity: Math.min(1, p.alpha + .25) }, mat = LOW ? new THREE.MeshLambertMaterial(look) : new THREE.MeshStandardMaterial({ roughness: .75, ...look }), G = this.u.uG
       mat.onBeforeCompile = s2 => { s2.uniforms.uG = G; s2.uniforms.uN = GRAIN; s2.vertexShader = s2.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vQ;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ=position;'); s2.fragmentShader = s2.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vQ;uniform float uG;${NOISE}`).replace('#include <color_fragment>', `diffuseColor.rgb*=.8+fb(vQ*uG*${p.kind === 'bone' ? '3.' : '1.4'})*.42;`) }
       mat.customProgramCacheKey = () => 'cap' + (p.kind === 'bone'); const mesh = new THREE.Mesh(g, mat); mesh.renderOrder = p.alpha < 1 ? 6 : 1; mesh.userData.part = f.i; this.caps.add(mesh)
     })
@@ -176,7 +220,7 @@ export class Stage {
   constructor(canvas) {
     this.canvas = canvas; const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: false }); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.08
     this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(32, 1, .01, 1000); this.camera.up.set(0, 0, 1); this.target = new THREE.Vector3(); this.az = .5; this.el = .12; this.dist = 5; this.vaz = this.vel = 0; this.want = null; this.spin = false; this.dirty = true; this.ticks = new Set(); this.set = null; this.extra = new THREE.Group(); this.scene.add(this.extra)
-    this.rig = new THREE.Group(); const L = (c, i, x, y, z) => { const l = new THREE.DirectionalLight(c, i); l.position.set(x, y, z); this.rig.add(l) }; L('#fff2e0', 2.5, 2.2, 3, 4); L('#9fc4ff', 1.1, -4, .5, 1.5); L('#ffd9c0', 1.3, .5, 1.5, -4); this.scene.add(this.rig, new THREE.HemisphereLight('#dfe9ff', '#5b4a42', .55)); this.scene.environment = this.studio(); this.scene.environmentIntensity = .55
+    this.rig = new THREE.Group(); const L = (c, i, x, y, z) => { const l = new THREE.DirectionalLight(c, i); l.position.set(x, y, z); this.rig.add(l) }; L('#fff2e0', 2.5, 2.2, 3, 4); L('#9fc4ff', 1.1, -4, .5, 1.5); L('#ffd9c0', 1.3, .5, 1.5, -4); this.scene.add(this.rig, new THREE.HemisphereLight('#dfe9ff', '#5b4a42', LOW ? 1.5 : .55)); if (!LOW) { this.scene.environment = this.studio(); this.scene.environmentIntensity = .55 }
     this.pickRT = new THREE.WebGLRenderTarget(1, 1); this.mapRT = new THREE.WebGLRenderTarget(160, 160); this.hands(); this.last = 0; const loop = t => { requestAnimationFrame(loop); this.frame(t) }; requestAnimationFrame(loop)
   }
   /** Waits until the graphics card can draw the model, without holding up the page. */
@@ -191,23 +235,27 @@ export class Stage {
   fitDist(r) { const v = this.camera.fov * Math.PI / 360, a = this.camera.aspect; return r / Math.sin(Math.min(v, Math.atan(Math.tan(v) * a))) * (this.air ?? 1.1) }
   goto(w, now) { const turn = w.az === undefined ? 0 : Math.round((this.az - w.az) / (2 * Math.PI)) * 2 * Math.PI; const g = { target: w.target ?? this.target.clone(), dist: w.dist ?? this.dist, az: w.az === undefined ? this.az : w.az + turn, el: w.el ?? this.el }; this.vaz = this.vel = 0; if (now) { this.target.copy(g.target); this.dist = g.dist; this.az = g.az; this.el = g.el; this.want = null } else this.want = g; this.dirty = true }
   focus(i) { const p = this.set.parts[i]; this.goto({ target: p.mid.clone().add(p.off).add(p.move), dist: Math.max(this.fitDist(p.size.length() / 2) * 1.7, this.set.radius * .12) }) }
-  resize(w, h, dpr) { this.w = w; this.h = h; this.renderer.setPixelRatio(Math.min(dpr, 2)); this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.dirty = true }
+  resize(w, h, dpr) { this.w = w; this.h = h; this.sharp = Math.min(dpr, LOW ? 1.5 : 2); this.coarse = false; this.renderer.setPixelRatio(this.sharp); this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.dirty = true }
   place() { const c = Math.cos(this.el); this.camera.position.set(this.target.x + this.dist * c * Math.sin(this.az), this.target.y - this.dist * c * Math.cos(this.az), this.target.z + this.dist * Math.sin(this.el)); this.camera.lookAt(this.target); const s = this.set ? this.set.radius : 1; this.camera.near = Math.max(this.dist / 400, s * .002); this.camera.far = this.dist + s * 12; this.shift || this.lift ? this.camera.setViewOffset(this.w, this.h, this.shift ?? 0, this.lift ?? 0, this.w, this.h) : this.camera.clearViewOffset(); this.camera.updateProjectionMatrix(); this.rig.quaternion.copy(this.camera.quaternion) }
   frame(t) {
+    // What moves by itself needs no more than 30 pictures a second on a phone; a finger on the model gets them all.
+    if (LOW && !this.held && t - this.last < 30) return
     const dt = Math.min(.05, (t - this.last) / 1000 || 0); this.last = t; let move = false
     if (this.want) { const k = 1 - Math.exp(-dt * 7), g = this.want; this.target.lerp(g.target, k); this.dist += (g.dist - this.dist) * k; this.az += (g.az - this.az) * k; this.el += (g.el - this.el) * k; if (this.target.distanceTo(g.target) < this.dist * 1e-3 && Math.abs(g.dist - this.dist) < this.dist * 2e-3 && Math.abs(g.az - this.az) < 2e-3) this.want = null; move = true }
     if (!this.held && (Math.abs(this.vaz) > .01 || Math.abs(this.vel) > .01)) { this.az += this.vaz * dt; this.turnEl(this.vel * dt); const f = Math.exp(-dt * 4); this.vaz *= f; this.vel *= f; move = true }
     if (this.spin && !this.held) { this.az += dt * .35; move = true }
     for (const f of this.ticks) if (f(dt, t / 1000) !== false) move = true
+    // On a phone the model is drawn with fewer dots while it moves, and sharp again as soon as it rests.
+    if (LOW && this.sharp > 1) { const rough = move && (this.held || this.spin || !!this.want || Math.abs(this.vaz) > .01 || Math.abs(this.vel) > .01); if (rough !== this.coarse) { this.coarse = rough; this.renderer.setPixelRatio(rough ? 1 : this.sharp); this.dirty = true } }
     if (move || this.dirty) { this.dirty = false; this.draw(); this.onframe?.() }
   }
   turnEl(d) { this.el = Math.max(-1.5, Math.min(1.5, this.el + d)) }
-  draw() { this.place(); if (this.set) this.renderer.render(this.scene, this.camera) }
+  draw() { this.place(); if (this.set) { this.set.prepare(); this.renderer.render(this.scene, this.camera) } }
   /** Which part is under a point of the canvas, or -1. */
   pick(x, y) {
     if (!this.set) return -1; this.place(); const c = this.camera, d = 1; c.setViewOffset(this.w, this.h, x + (this.shift ?? 0), y + (this.lift ?? 0), d, d); const m = this.ids(this.pickRT); this.place(); if (m[3] === 0) return -1; return m[0] + m[1] * 256 + m[2] * 65536 - 1
   }
-  ids(rt) { const r = this.renderer, s = this.set, buf = new Uint8Array(rt.width * rt.height * 4), cl = r.getClearAlpha(), tm = r.toneMapping; const sc = this._pick ??= new THREE.Scene(); sc.clear(); const m = new THREE.Mesh(s.geometry, s.pickMat); m.frustumCulled = false; sc.add(m); r.toneMapping = THREE.NoToneMapping; r.setRenderTarget(rt); r.setClearAlpha(0); r.clear(); r.render(sc, this.camera); r.readRenderTargetPixels(rt, 0, 0, rt.width, rt.height, buf); r.setRenderTarget(null); r.setClearAlpha(cl); r.toneMapping = tm; this.dirty = true; return buf }
+  ids(rt) { const r = this.renderer, s = this.set, buf = new Uint8Array(rt.width * rt.height * 4), cl = r.getClearAlpha(), tm = r.toneMapping; const sc = this._pick ??= new THREE.Scene(); sc.clear(); s.prepare(); const m = new THREE.Mesh(s.pickGeo, s.pickMat); m.frustumCulled = false; sc.add(m); r.toneMapping = THREE.NoToneMapping; r.setRenderTarget(rt); r.setClearAlpha(0); r.clear(); r.render(sc, this.camera); r.readRenderTargetPixels(rt, 0, 0, rt.width, rt.height, buf); r.setRenderTarget(null); r.setClearAlpha(cl); r.toneMapping = tm; this.dirty = true; return buf }
   /** What can be seen right now: for each part how many of 160 x 160 spots and where. For labels and the quiz. */
   seen() { this.place(); const b = this.ids(this.mapRT), m = new Map(), n = 160; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const o = (y * n + x) * 4; if (!b[o + 3]) continue; const i = b[o] + b[o + 1] * 256 + b[o + 2] * 65536 - 1, e = m.get(i) ?? { n: 0, x: 0, y: 0, at: [] }; e.n++; e.x += x; e.y += n - 1 - y; e.at.push(x, n - 1 - y); m.set(i, e) } return [...m].map(([i, e]) => { const cx = e.x / e.n, cy = e.y / e.n; let bx = 0, by = 0, bd = 1e9; for (let k = 0; k < e.at.length; k += 2) { const d = (e.at[k] - cx) ** 2 + (e.at[k + 1] - cy) ** 2; if (d < bd) { bd = d; bx = e.at[k]; by = e.at[k + 1] } } return { i, n: e.n, x: (bx + .5) / n * this.w, y: (by + .5) / n * this.h } }).sort((a, b2) => b2.n - a.n) }
   ray(x, y) { this.place(); const v = new THREE.Vector3(x / this.w * 2 - 1, 1 - y / this.h * 2, .5).unproject(this.camera); return new THREE.Ray(this.camera.position.clone(), v.sub(this.camera.position).normalize()) }

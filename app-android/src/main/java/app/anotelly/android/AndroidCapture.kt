@@ -1,5 +1,6 @@
 package app.anotelly.android
 
+import app.anotelly.core.storage.writeWhole
 import app.anotelly.android.export.PageRenderer
 import android.app.Activity
 import android.content.*
@@ -18,6 +19,8 @@ fun Activity.captureUri(file: File): Uri = FileProvider.getUriForFile(this,"$pac
 
 fun Activity.attachCapture(app: AppState) {
     val c = app.capture
+    // Pictures handed to other apps and camera files of earlier days are not needed again.
+    app.launch { withContext(Dispatchers.IO) { File(cacheDir, "outgoing").listFiles()?.filter { it.isFile && it.lastModified() < System.currentTimeMillis() - 86_400_000L }?.forEach { it.delete() } } }
     c.copyPdf = { from,to,ids ->
         com.tom_roush.pdfbox.android.PDFBoxResourceLoader.init(applicationContext)
         PdfAppend.append(PdfFiles.fileFor(this,to),PdfFiles.fileFor(this,from),ids)
@@ -128,7 +131,7 @@ private fun fromFile(app: AppState,src: IncomingFile,target: (String) -> File): 
         "pdf" -> Incoming(src.name,sizes={ PdfAppend.inspect(src.file) },
             append={ id,pages -> PdfAppend.append(target(id),src.file,pages) },dispose=discard)
         "anote" -> Incoming(src.name,archive={ app.onStore {
-            src.importNotebook(this) { id,bytes -> target(id).writeBytes(bytes) }
+            src.importNotebook(this) { id,bytes -> target(id).writeWhole(bytes) }
         } },dispose=discard)
         else -> Incoming(src.name,picture=PictureSource(src.name) { ImageImport.decode(src,it) },dispose=discard)
     }

@@ -27,7 +27,7 @@ class AtlasTest {
 
     @Test fun onlyTheAtlasOwnFilesCanBeRead() {
         assertTrue(AtlasFiles.read(AtlasFiles.HOME)!!.decodeToString().startsWith("<!doctype html>"))
-        for (f in listOf("atlas.js", "atlas.css", "scene.js", "lib/three.module.js", "lib/three.core.js", "rooms/life.js", "models/heart.atm", "thumbs/brain.webp")) assertNotNull(AtlasFiles.read("${AtlasFiles.ORIGIN}/$f?x=1"), f)
+        for (f in listOf("atlas.js", "atlas.css", "scene.js", "lib/three.module.js", "lib/three.core.js", "rooms/life.js", "models/heart.atm", "thumbs/brain.webp", "kit.js", "rooms/chemistry.js", "rooms/physics.js", "rooms/world.js", "rooms/tech.js", "thumbs/engine.webp")) assertNotNull(AtlasFiles.read("${AtlasFiles.ORIGIN}/$f?x=1"), f)
         for (f in listOf("../ink/models.txt", "lib/../../ink/models.txt", "ink/models.txt", "models/nothing.atm", "lib/", "%2e%2e/ink/words.txt", "models//heart.atm", "")) if (f.isNotEmpty()) assertNull(AtlasFiles.read("${AtlasFiles.ORIGIN}/$f"), f)
         for (u in listOf("https://example.org/atlas.js", "https://atlas.invalid.example.org/atlas.js", "file:///C:/atlas.js", "http://atlas.invalid/atlas.js")) assertNull(AtlasFiles.read(u), u)
         assertEquals("text/javascript", AtlasFiles.mime("/rooms/life.js")); assertEquals("application/octet-stream", AtlasFiles.mime("/models/heart.atm"))
@@ -39,8 +39,19 @@ class AtlasTest {
         val ids = Regex("(?:^|[ {])([a-z]+): \\[(?:O|'[a-z]+'), '[A-Z0-9]").findAll(part).map { it.groupValues[1] }.toList(); assertTrue(ids.size >= 40, "$ids"); assertEquals(ids.size, ids.toSet().size)
         for (i in ids) assertNotNull(AtlasFiles.read("${AtlasFiles.ORIGIN}/thumbs/$i.webp"), "no picture of $i")
         for (m in Regex("(?:file|load)\\('([a-z]+)'").findAll(js)) assertNotNull(AtlasFiles.read("${AtlasFiles.ORIGIN}/models/${m.groupValues[1]}.atm"), m.value)
-        for (f in listOf("atlas.js", "own.js", "store.js", "move.js", "models.js", "scene.js", "geo.js", "info.js", "rooms/life.js", "rooms/science.js", "index.html", "atlas.css")) assertFalse(Regex("https?://").containsMatchIn(AtlasFiles.read("${AtlasFiles.ORIGIN}/$f")!!.decodeToString().replace("http://www.w3.org/2000/svg", "")), "$f names an address")
+        for (f in listOf("atlas.js", "own.js", "store.js", "move.js", "models.js", "scene.js", "geo.js", "kit.js", "info.js", "rooms/life.js", "rooms/science.js", "rooms/chemistry.js", "rooms/physics.js", "rooms/world.js", "rooms/tech.js", "index.html", "atlas.css")) assertFalse(Regex("https?://").containsMatchIn(AtlasFiles.read("${AtlasFiles.ORIGIN}/$f")!!.decodeToString().replace("http://www.w3.org/2000/svg", "")), "$f names an address")
         assertTrue("default-src 'none'" in AtlasFiles.read(AtlasFiles.HOME)!!.decodeToString())
+    }
+
+    /** The models that move are listed by their own files: each has a picture, one name of its own, and can be asked for. */
+    @Test fun everyMovingModelIsWhole() {
+        val js = AtlasFiles.read("${AtlasFiles.ORIGIN}/atlas.js")!!.decodeToString(); val ids = ArrayList<String>()
+        for (f in listOf("chemistry", "physics", "world", "tech")) {
+            assertTrue("./rooms/$f.js" in js, f); val room = AtlasFiles.read("${AtlasFiles.ORIGIN}/rooms/$f.js")!!.decodeToString().substringAfter("export const SIMS = {")
+            val here = Regex("(?m)^  ([a-z]+): \\['[a-z]+', '").findAll(room).map { it.groupValues[1] }.toList(); assertTrue(here.size >= 4, "$f: $here"); ids += here
+        }
+        assertEquals(21, ids.size, "$ids"); assertEquals(ids.size, ids.toSet().size)
+        for (i in ids) assertNotNull(AtlasFiles.read("${AtlasFiles.ORIGIN}/thumbs/$i.webp"), "no picture of $i")
     }
 
     @Test fun aPictureRemembersItsViewAndOpensItAgain() = runTest {

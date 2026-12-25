@@ -28,20 +28,20 @@ internal object SafetyWords {
     fun saving(trouble: String?, lastChange: Long?): SafeRow = if (trouble != null) SafeRow(Safe.Look, "Some changes are not saved yet", trouble) else
         SafeRow(Safe.Good, "Every line is saved as you write it", if (lastChange == null) "Nothing has been written yet." else "Last change: ${formatDateTime(lastChange)}.")
     fun backup(last: Long?, now: Long, auto: Boolean, failed: Boolean, books: Int): SafeRow = when {
-        failed -> SafeRow(Safe.Look, "The automatic backup failed", "Check that its folder is there and has room, or choose another one.")
-        last == null -> SafeRow(if (books == 0) Safe.Off else Safe.Look, "No backup yet", "If this device breaks or is lost, a backup brings everything back.")
+        failed -> SafeRow(Safe.Look, "The automatic backup failed", "Check the folder, or choose another.")
+        last == null -> SafeRow(if (books == 0) Safe.Off else Safe.Look, "No backup yet", "Keeps your notes safe if the device is lost.")
         now - last > 14 * DAY -> SafeRow(Safe.Look, "The last backup is ${(now - last) / DAY} days old", "What you wrote since is only on this device.")
         else -> SafeRow(Safe.Good, "Backed up " + when (val d = (now - last).coerceAtLeast(0) / DAY) { 0L -> "in the last 24 hours"; 1L -> "yesterday"; else -> "$d days ago" }, if (auto) "Automatic backup is on." else "Automatic backup is off: you make each backup yourself.")
     }
     fun test(t: BackupTest?, asked: Boolean, error: String?): SafeRow = when {
         error != null -> SafeRow(Safe.Look, "The backup could not be read", error)
-        t == null -> SafeRow(Safe.Off, "Does the backup work?", if (asked) "There is no automatic backup to try yet." else "Opens the newest automatic backup and reads every notebook in it, as a restore would. Nothing is changed.")
+        t == null -> SafeRow(Safe.Off, "Does the backup work?", if (asked) "There is no automatic backup to try yet." else "Tests the newest backup. Changes nothing.")
         t.missing.isNotEmpty() || t.older.isNotEmpty() -> SafeRow(Safe.Good, "The backup works: ${count(t.books, "notebook")}, ${size(t.bytes)}", listOfNotNull(
             t.missing.takeIf { it.isNotEmpty() }?.let { "Not in it yet: ${names(it)}." }, t.older.takeIf { it.isNotEmpty() }?.let { "Changed since: ${names(it)}." }).joinToString(" "))
         else -> SafeRow(Safe.Good, "The backup works: ${count(t.books, "notebook")}, ${size(t.bytes)}", "Everything in your library is in it.")
     }
     fun health(c: LibraryCheck?): SafeRow = when {
-        c == null -> SafeRow(Safe.Off, "Health of the library", "Reads every notebook once, page by page, and lets the database check itself.")
+        c == null -> SafeRow(Safe.Off, "Health of the library", "Checks every notebook for damage.")
         c.sound -> SafeRow(Safe.Good, "The library is healthy", "${count(c.books, "notebook")}, ${count(c.pages, "page")} and ${grouped(c.strokes)} strokes read without a fault.")
         c.database != "ok" -> SafeRow(Safe.Look, "The database file is damaged", "Make a backup now. Then restore it, or ask for help with the crash report.")
         c.damaged.all { it.pages == 0 && !it.unreadable } -> SafeRow(Safe.Good, "The notes are healthy", "In ${names(c.damaged.map { it.title })} some old undo steps cannot be read any more. The pages are complete.")
@@ -98,7 +98,7 @@ internal fun SafetySettings(app: AppState, actions: PlatformActions) {
             if (p != null) LinearProgressIndicator({ p }, Modifier.width(160.dp).semantics { contentDescription = Words.say("Reading the library") })
             else { if (healthy.state == Safe.Look && health?.damaged.orEmpty().any { !it.unreadable && it.pages > 0 }) DsButton("Repair", ::repair, kind = DsButtonKind.Primary); DsButton(if (health == null) "Check now" else "Check again", ::runHealth, kind = DsButtonKind.Quiet) }
         }
-        sync?.let { Row_(it) { DsButton(if (app.sync.ready) "Sync now" else "Set up", { if (app.sync.ready) app.sync.now() else app.settingsAt = SettingsGroup.Sync }, kind = DsButtonKind.Quiet, enabled = !app.sync.running) } }
+        sync?.let { Row_(it) { DsButton(if (app.sync.ready) "Sync now" else "Set up", { if (app.sync.ready) app.sync.now() else app.settingsFold = SettingsFold.Sync }, kind = DsButtonKind.Quiet, enabled = !app.sync.running) } }
         space?.let { Row_(it) {} }
         val report = app.crash?.last
         if (report != null || health?.damaged?.isNotEmpty() == true) {

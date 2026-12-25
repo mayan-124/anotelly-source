@@ -51,7 +51,8 @@ internal class Link(private val socket: Socket, key: ByteArray, theirs: ByteArra
     fun send(b: ByteArray) { val s = Seal.lock(session, b, about(server, sent++)); output.writeInt(s.size); output.write(s); output.flush() }
     fun receive(): ByteArray {
         val n = input.readInt()
-        if (n !in 28..MAX) throw IOException("Bad message")
+        // Before the first message that opens with the code, a few bytes are all the PC will take from a stranger.
+        if (n !in 28..(if (server && got == 0L) FIRST else MAX)) throw IOException("Bad message")
         return Seal.unlock(session, ByteArray(n).also(input::readFully), about(!server, got++)) ?: throw SyncException("The pairing code does not fit.")
     }
     override fun close() = socket.close()
@@ -59,6 +60,7 @@ internal class Link(private val socket: Socket, key: ByteArray, theirs: ByteArra
     companion object {
         const val PORT = 47630
         const val MAX = 200_000_000
+        private const val FIRST = 4096
         val HELLO = "ANW1".encodeToByteArray()
         const val ROUNDS = 120_000
         private const val LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -77,8 +79,10 @@ class WifiServer(private val root: SyncPlace, code: String, port: Int = Link.POR
     private val listener = ServerSocket().apply { reuseAddress = true; try { bind(InetSocketAddress(port)) } catch (_: IOException) { bind(InetSocketAddress(0)) } }
     val port: Int get() = listener.localPort
     @Volatile private var bad = 0
+    /** One thread each: a device that opens connections without end must not use up the PC. */
+    private val room = java.util.concurrent.Semaphore(8)
 
-    init { Thread({ while (!listener.isClosed) { val s = try { listener.accept() } catch (_: IOException) { break }; Thread({ serve(s) }, "anotelly-sync").apply { isDaemon = true }.start() } }, "anotelly-sync-door").apply { isDaemon = true }.start() }
+    init { Thread({ while (!listener.isClosed) { val s = try { listener.accept() } catch (_: IOException) { break }; if (!room.tryAcquire()) { runCatching { s.close() }; continue }; Thread({ try { serve(s) } finally { room.release() } }, "anotelly-sync").apply { isDaemon = true }.start() } }, "anotelly-sync-door").apply { isDaemon = true }.start() }
 
     private fun serve(s: Socket) = s.use {
         try {

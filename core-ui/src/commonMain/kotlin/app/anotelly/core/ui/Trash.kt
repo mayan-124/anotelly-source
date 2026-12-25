@@ -1,5 +1,6 @@
 package app.anotelly.core.ui
 
+import app.anotelly.core.ui.design.DsSegmented
 import app.anotelly.core.ui.design.DsButton
 import app.anotelly.core.ui.design.DsButtonKind
 import androidx.compose.foundation.*
@@ -15,15 +16,13 @@ internal fun TrashSettings(app: AppState) {
     var days by remember { mutableStateOf(30) }
     LaunchedEffect(app) { days = app.onStore { trashDays() } }
     Text("Empty Trash on library refresh after")
-    Row(Modifier.horizontalScroll(rememberScrollState())) {
-        for (value in listOf(7, 30, 90, 0)) {
-            TextButton(onClick = {
-                days = value
-                app.launch { app.onStore { putSetting("local.trash.days", value.toString()) } }
-            }, enabled = value != days) { Text(if (value == 0) "Never" else "$value days") }
-        }
-    }
-    Text("Shortening retention can permanently remove older items on your next visit.")
+    val choices = listOf(7, 30, 90, 0)
+    DsSegmented(choices.map { if (it == 0) "Never" else "$it days" }, choices.indexOf(days), {
+        val value = choices[it]
+        days = value
+        app.launch { app.onStore { putSetting("local.trash.days", value.toString()) } }
+    })
+    Text("A shorter time may delete old items for good.")
 }
 
 @Composable

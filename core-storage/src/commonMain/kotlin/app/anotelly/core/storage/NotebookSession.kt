@@ -84,6 +84,8 @@ class NotebookSession(
     private class Step(val snapshot: Boolean = false, val lost: () -> Unit = {}, val work: suspend () -> Unit)
 
     private val queue = Channel<Step>(Channel.UNLIMITED)
+    // Owner thread: snapshots queued and not written yet. Until they are, the disk holds those pages as they were.
+    private var unwritten = 0
     // Writer thread: a step was given up; only a whole snapshot makes up for it.
     private var owed = false
     private val writer = scope.launch(io) {
@@ -170,7 +172,7 @@ class NotebookSession(
 
     /** Drops pages from memory, least recently used first, until the strokes in memory are under 80 % of the budget. Never a page in [keep] or a page with changes not yet saved. */
     fun trim(keep: Set<String> = emptySet()) {
-        if (state.pageSource == null || pageBudgetBytes == Long.MAX_VALUE) return
+        if (state.pageSource == null || pageBudgetBytes == Long.MAX_VALUE || unwritten > 0) return
         var total = state.loadedStrokeBytes()
         if (total <= pageBudgetBytes) return
         val target = pageBudgetBytes / 5 * 4
@@ -303,11 +305,14 @@ class NotebookSession(
         removedPages.clear()
         manifestDirty = false
         coverDirty = false
+        unwritten++
         queue.trySend(Step(snapshot = true, lost = {
+            unwritten--
             // Not written: all of it counts as changed again (what was deleted since needs no page).
             dirtyPages += data.dirtyPages.keys.filter { state.page(it) != null }; removedPages += data.removedPages.filter { state.page(it) == null }; newAssets += data.newAssets; manifestDirty = true
         }) {
             store.writeSnapshot(notebookId, lastSeq, data)
+            scope.launch { unwritten-- }
             // The cover is only a picture of what is safely written; one that cannot be drawn is no reason to write the notebook again.
             if (withCover) coverRenderer?.let { render -> runCatching { render(data) }.onSuccess { store.setCover(notebookId, it) } }
         })

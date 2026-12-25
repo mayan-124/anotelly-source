@@ -1,5 +1,6 @@
 package app.anotelly.core.ui
 
+import app.anotelly.core.ui.design.DsSegmented
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -119,20 +120,24 @@ internal fun ScheduleControls(app: AppState, actions: PlatformActions) {
     }
     BackupAge(app)
     Text("Automatic backup · " + app.backupStatus)
-    Text("Choose a local folder outside any project to enable. Checks while the library is open on normal power. Changing folders leaves previous copies in place.")
+    Text("Copies go to your folder while the library is open.")
     Row(Modifier.horizontalScroll(rememberScrollState())) {
         TextButton(onClick = choose) { Text("Choose folder") }
         TextButton(onClick = { app.launch {
             app.onStore { putSetting("auto.folder", ""); putSetting("auto.status", "Off") }
             app.backupStatus = "Off"
         } }) { Text("Turn off") }
-        for (value in listOf("1", "7")) TextButton(enabled = days != value, onClick = {
-            days = value
-            app.launch { app.onStore { putSetting("auto.days", value) } }
-        }) { Text(if (value == "1") "Daily" else "Weekly") }
-        for (value in listOf("3", "7", "14", "30")) TextButton(enabled = keep != value, onClick = {
-            keep = value
-            app.launch { app.onStore { putSetting("auto.keep", value) } }
-        }) { Text("Keep $value") }
     }
+    val often = listOf("1", "7")
+    Label("How often")
+    DsSegmented(listOf("Daily", "Weekly"), often.indexOf(days), {
+        days = often[it]
+        app.launch { app.onStore { putSetting("auto.days", often[it]) } }
+    })
+    val copies = listOf("3", "7", "14", "30")
+    Label("Copies kept")
+    DsSegmented(copies, copies.indexOf(keep), {
+        keep = copies[it]
+        app.launch { app.onStore { putSetting("auto.keep", copies[it]) } }
+    })
 }

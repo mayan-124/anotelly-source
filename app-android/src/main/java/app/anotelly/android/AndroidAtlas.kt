@@ -46,7 +46,7 @@ fun AndroidAtlas(atlas: AtlasState, modifier: Modifier) {
         factory = { c ->
             WebView(c).apply {
                 layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT); setBackgroundColor(Color.TRANSPARENT)
-                settings.apply { javaScriptEnabled = true; allowFileAccess = false; allowContentAccess = true; blockNetworkLoads = false; setSupportZoom(false); textZoom = 100 }
+                settings.apply { javaScriptEnabled = true; domStorageEnabled = true; allowFileAccess = false; allowContentAccess = true; blockNetworkLoads = false; setSupportZoom(false); textZoom = 100 }
                 val view = this
                 webViewClient = object : WebViewClient() {
                     override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest) = true
@@ -55,7 +55,7 @@ fun AndroidAtlas(atlas: AtlasState, modifier: Modifier) {
                         val m = AtlasFiles.mime(r.url.path.orEmpty()); return WebResourceResponse(m, if (m.startsWith("text/")) "utf-8" else null, 200, "OK", mapOf("Cache-Control" to "no-store"), ByteArrayInputStream(b))
                     }
                     // Without this the whole app would end with the drawing process.
-                    override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean { atlas.gone(); atlas.failed = true; return true }
+                    override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean { atlas.gone(); atlas.stopped = true; atlas.failed = true; return true }
                 }
                 webChromeClient = object : WebChromeClient() {
                     override fun onShowFileChooser(v: WebView, done: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean { asked[0]?.onReceiveValue(null); asked[0] = done; return runCatching { pick.launch(arrayOf("*/*")); true }.getOrElse { asked[0] = null; false } }

@@ -10,6 +10,7 @@ import app.anotelly.core.storage.SyncException
 import app.anotelly.core.storage.SyncPlace
 import app.anotelly.core.storage.WifiPlace
 import app.anotelly.core.storage.newPairingCode
+import app.anotelly.core.storage.writeWhole
 import app.anotelly.core.ui.SyncPlatform
 import java.io.IOException
 
@@ -72,7 +73,7 @@ class AndroidSync(private val context: Context, private val choose: ((String) ->
     override suspend fun mayUseNetwork(): Boolean = Build.VERSION.SDK_INT < 37 || ask("android.permission.ACCESS_LOCAL_NETWORK")
     override fun newCode() = newPairingCode()
     override fun readPdf(id: String) = PdfFiles.fileFor(context, id).takeIf { it.isFile }?.readBytes()
-    override fun writePdf(id: String, data: ByteArray) = PdfFiles.fileFor(context, id).writeBytes(data)
+    override fun writePdf(id: String, data: ByteArray) = PdfFiles.fileFor(context, id).writeWhole(data)
     override fun hasPdf(id: String) = PdfFiles.fileFor(context, id).isFile
     override fun nameOf(where: String) = Uri.parse(where).lastPathSegment?.substringAfter(':')?.ifEmpty { null } ?: "Chosen folder"
 }

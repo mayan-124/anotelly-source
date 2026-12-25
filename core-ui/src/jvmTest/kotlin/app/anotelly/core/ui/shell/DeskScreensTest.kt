@@ -520,11 +520,12 @@ class DeskScreensTest {
     fun deskSettingsAreGroupedBesideTheirRowsAndSearched() = runTest {
         val r = desk()
         showSettings(r, 1360, 800) {
-            for (g in listOf(SettingsGroup.Input, SettingsGroup.Layout, SettingsGroup.NewNotebooks, SettingsGroup.Appearance, SettingsGroup.About)) assertTrue(has(g.label), g.label)
+            assertEquals(5, SettingsGroup.entries.size, "few groups")
+            for (g in SettingsGroup.entries) assertTrue(has(g.label), g.label)
             assertTrue(text("Finger draws"))
-            assertFalse(text("Pressure"), "pressure is under Advanced")
-            click("Advanced")
-            assertTrue(text("Pressure"))
+            assertFalse(text("Sensitivity"), "pressure is under its heading")
+            click("Pen pressure and lines")
+            assertTrue(text("Sensitivity"))
             click(SettingsGroup.Appearance.label)
             assertTrue(text("Dark paper in dark mode"))
             assertTrue(named("Back").isNotEmpty())
@@ -535,7 +536,39 @@ class DeskScreensTest {
             assertTrue(text("Finger draws") && !text("Dark paper in dark mode"), "search looks in every group")
             click(SettingsGroup.Appearance.label); settle()
             assertTrue(text("Dark paper in dark mode") && !text("Finger draws"), "choosing a group ends the search")
+            // A slip still finds it, and the result's heading goes to where it lives.
+            fun type(words: String) { named("Search settings").first { it.config.contains(SemanticsActions.SetText) }.config[SemanticsActions.SetText].action!!.invoke(AnnotatedString(words)); settle() }
+            type("recylce bin")
+            assertTrue(text("Trash"), "found through other words for it")
+            click("Open Trash"); settle()
+            assertTrue(text("Are my notes safe?") || has(SettingsFold.Trash.label), "the group is shown")
+            assertTrue(text("A shorter time may delete old items for good."), "with its heading open")
+            type("qqqq")
+            assertTrue(text("Try one of these:"))
         }
+        coroutineContext.cancelChildren()
+    }
+
+    @Test
+    fun noSettingIsLostInTheFewGroups() = runTest {
+        val r = desk()
+        val actions = PlatformActions(backupAll = {}, restoreBackup = {}, importNotebookFile = {}, chooseBackupFolder = {}, testBackup = { _, _ -> null })
+        // Height enough that nothing is scrolled out of the screen.
+        showScreen(1360, 4000, {
+            fun sees(vararg names: String) { for (n in names) assertTrue(text(n), n) }
+            sees("Finger draws", "Scribble to erase", "Let me change drawn shapes", "Straight highlighter", "Highlighter behind ink")
+            click(SettingsFold.Pen.label); sees("Pen pressure", "Sensitivity")
+            click(SettingsFold.Undo.label); sees("Keep the history after closing", "Steps kept")
+            click(SettingsGroup.Pages.label); sees("Paper", "Page size")
+            click(SettingsFold.Zoom.label); sees("Double tap", "Fling", "Remember zoom for each notebook")
+            click(SettingsFold.Pictures.label); sees("Hold to paste when fingers pan", "Shared files")
+            click(SettingsGroup.Appearance.label); sees("Theme", "Colours", "Dark paper in dark mode", "Toolbar", "Left-handed layout", "Language")
+            click(SettingsFold.Reading.label); sees("Text size", "Contrast")
+            click(SettingsGroup.Notes.label); sees("Does the backup work?", "Health of the library", "Back up now")
+            click(SettingsFold.Backup.label); sees("How often", "Copies kept", "Restore backup", "Import notebook file")
+            click(SettingsFold.Trash.label); sees("Empty Trash on library refresh after")
+            click(SettingsGroup.About.label); sees("Open a new sample notebook")
+        }) { SettingsScreen(r.app, actions, "test", onPenTest = null) }
         coroutineContext.cancelChildren()
     }
 

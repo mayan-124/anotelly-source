@@ -250,9 +250,9 @@ private fun NewPasscode(title: String, app: AppState, warn: Boolean, close: () -
 internal fun VaultSettings(app: AppState) {
     val v = app.vault
     val made by produceState(false, v.sealed) { value = app.onStore { v.engine?.exists() == true } }
-    if (!made) { Text("Lock a notebook from its menu in the library. It is then encrypted on this device.", style = DsType.body, color = Ds.colors.onSurfaceMuted); return }
+    if (!made) { Text("Lock a notebook from its library menu.", style = DsType.body, color = Ds.colors.onSurfaceMuted); return }
     Label("Ask for the passcode again after")
     FlowRow(horizontalArrangement = Arrangement.spacedBy(DsSpace.sm)) { for ((m, label) in VaultState.CHOICES) DsChip(label, v.minutes == m, { v.updateMinutes(m) }, checkMark = false) }
-    if (v.biometric != null) SwitchRow("Fingerprint or face", "Opens locked notebooks without typing. The passcode still works.", v.useBiometric) { v.updateBiometric(it) }
+    if (v.biometric != null) SwitchRow("Fingerprint or face", "Open locked notebooks without typing.", v.useBiometric) { v.updateBiometric(it) }
     DsButton("Change passcode", { v.changePasscode() })
 }

@@ -7,6 +7,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.anotelly.core.ink.recognition.ModelState
 import app.anotelly.core.model.ElementKind
 import app.anotelly.core.model.PageElement
 import app.anotelly.core.ui.*
@@ -38,6 +39,7 @@ internal fun LiveMenu(ctx: ShellContext, page: DsColors) = CompositionLocalProvi
 private fun LivePanel(ctx: ShellContext, modifier: Modifier) = Column(modifier, verticalArrangement = Arrangement.spacedBy(DsSpace.sm)) {
     val app = ctx.app; val e = ctx.editor; val c = Ds.colors
     LiveSwitch(app)
+    ReadingHelper(app)
     e.live?.let { live ->
         @Suppress("UNUSED_EXPRESSION") e.version
         val left = e.pages.getOrNull(e.viewport.currentPage)?.let { live.unsureOn(it.id) }.orEmpty()
@@ -58,6 +60,30 @@ private fun LivePanel(ctx: ShellContext, modifier: Modifier) = Column(modifier, 
     PopLabel("Font")
     FontRow(app)
     if (app.handwriting.config.live) DsMoreOptions(title = "Options") { LiveOptions(app); ReaderChoice(app); HandChoice(app) }
+}
+
+/**
+ * The device's handwriting engine is Beautify's second opinion, and without its model many more words stay ink. Where the
+ * model is downloaded by the user (Android), it is offered right here.
+ */
+@Composable
+private fun ReadingHelper(app: AppState) {
+    val engine = app.recognizer?.takeIf { it.downloadable } ?: return
+    val language = app.handwriting.language()
+    var state by remember(language) { mutableStateOf<ModelState?>(null) }
+    LaunchedEffect(language, state) {
+        if (state == ModelState.Downloading) kotlinx.coroutines.delay(1000)
+        if (state == null || state == ModelState.Downloading) state = runCatching { engine.modelState(language) }.getOrNull()
+    }
+    if (state != ModelState.Missing && state != ModelState.Downloading) return
+    Text("More words change with this phone's handwriting helper. It is downloaded once and works offline.", style = DsType.caption, color = Ds.colors.onSurfaceMuted)
+    DsButton(if (state == ModelState.Downloading) "Getting it…" else "Get the helper (about 25 MB)", {
+        state = ModelState.Downloading
+        app.launch {
+            try { engine.download(language) } catch (c: kotlinx.coroutines.CancellationException) { throw c } catch (f: Exception) { app.message = f.message ?: "The download did not work. Try again." }
+            state = null
+        }
+    }, enabled = state == ModelState.Missing)
 }
 
 /** The words changed last on the page in view, the newest first. */

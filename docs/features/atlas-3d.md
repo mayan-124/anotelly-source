@@ -59,3 +59,68 @@ Models show one adult and are simplified. The panel says so.
 - Undo covers dissecting and cutting, not lab values. The ruler measures straight lines on the surface, not along a curve.
 - Own files: no textures, no compressed GLB (Draco), at most a million triangles. They are not in backups and do not travel to another device.
 - Pronunciation uses the system's voice and is sometimes wrong for Latin names.
+
+## Phones and tablets: drawn the light way (25 December 2026)
+The user and a friend (Motorola Edge 60 Fusion): the atlas was very slow and closed the app.
+- **Cause:** every picture drew all 815,000 triangles of the body twice (311,000 are on screen), and every dot of the screen ran the full surface maths.
+- **On every device:** only shown parts are sent to the graphics card, outer ones first; the see-through pass runs only when something is see-through; per-part values are worked out per corner; the test for the cut is in the program only while there is a cut.
+- **On phones and tablets** (Android, or a touch screen only): plainer surfaces without bumps or reflections, at most 1.5 dots per screen point and 1 while the model moves, 30 pictures a second when it moves by itself, and a cut slider closes the cut faces only when it is let go. If the graphics card still gives up, the page reloads once and then says so.
+- **Measured** on a PC graphics card at phone size (406 x 903 points): 7.5 ms a picture before, 4.1 ms after at rest and 1.4 ms while turning.
+- **Still shallow:** not yet tried on a phone, so speed and memory there are unknown. All systems on at once (muscles too) is still 815,000 triangles. Surfaces look flatter than on a PC.
+
+
+## A screen that says what to press (spec, 25 December 2026)
+The user: "it is confusing to which button to click to know what we have to do."
+
+**What was wrong:** two side bars with 13 picture-only buttons (a touch screen shows no tooltips) that also covered the model; the bottom bar mixed finding and learning; nothing said that a tap names a part.
+
+**What the best anatomy apps do** (Complete Anatomy, Visible Body, BioDigital): one toolbar with named tools, a panel for the chosen structure, a short guide on first use. Designs and words here are our own.
+
+**What we build**
+- One bar at the bottom. Every button has a picture and a name, and is something a student wants to do: **Find**, **Layers** (Parts for other models), **Cut open**, **Pull apart**, **Learn** (quiz, tours, lab), **More**.
+- No side bars. Under **More**, each as a named row with one line about it: see-through, names on the model, look from a side, start view, turn by itself, closer and farther, measure, picture into the notes.
+- **Undo** and **Show all** stand at the top right, with their names, only when there is something to undo or bring back.
+- **Help** is always at the top right: "I want to …" with one row for each wish; a press does it. It opens by itself the first time.
+- One line of help above the bar says what a finger or the mouse does, until the first part has been chosen; then only when a mode needs it (measuring, cut open).
+- Regions of the body move into Layers.
+- A model that can do something has **Try it** as the first button of the bar.
+- Keys stay as they were; Ctrl+Y does again what Ctrl+Z took back.
+
+**Later:** a walk that points at each button in turn; other languages.
+
+## Subjects and moving models (spec, 25 December 2026)
+The user: "improve the Atlas or 3D feature more, make it more detailed. And can we add other subject themes which make sense in 3D?" They had not noticed that Chemistry, Physics and Maths were there.
+
+**What the best offer:** 3D science apps (PhET, GeoGebra 3D, Labster, BioDigital) let one change a value and watch what follows, not only turn a still model. Our models, words and drawings are our own, made from the laws themselves.
+
+**What we build**
+- **Subjects** is a button at the top left of every model and opens one screen with a card for each: Biology, Chemistry, Physics, Space, Earth, Maths, Machines, My models. The first time, the atlas starts there.
+- 21 new models, each with values to change, Play where something moves, words that follow the values, and a description for every named part:
+  - *Chemistry:* reactions atom by atom; the periodic table as columns (5 properties, 54 elements); solid, liquid, gas; a Daniell cell.
+  - *Physics:* waves; pendulum and spring; throwing; electric fields; lenses; the electric motor.
+  - *Space:* moon phases and eclipses; seasons.
+  - *Earth:* volcano; plate borders; contour lines; the water cycle.
+  - *Maths:* surfaces z = f(x, y); vectors; sine and cosine.
+  - *Machines:* four-stroke engine; gears.
+- **More detail in biology:** what each large muscle, artery, vein and nerve does.
+- Values of a model are part of undo and redo, and are kept with a picture in the notes.
+- Every model stays under 60,000 triangles, so a phone can turn it.
+
+**Later, and why:** sound of waves (needs audio in the page), circuits one can wire (an editor of its own), an element's full data sheet beyond element 54, other languages.
+
+## As built: subjects and moving models (25 December 2026)
+- 66 models in seven subjects, plus the student's own. **Correction to the count above:** Chemistry, Physics and Maths were there before but small and behind a bar at the top.
+- Screen: the Subjects home, one bottom bar with named tools, Help, Undo, Redo and Show all. Page: `kit.js` and `rooms/chemistry.js`, `physics.js`, `world.js`, `tech.js`; a model that moves says what its values are, how it is built, how it moves and what to say.
+- A fault from before is fixed: pressing a choice in a lab also closed the lab.
+- Vessels named after what they supply (a "cervical" artery) were described as that thing; they now get a text about the vessel. 2,146 of the body's 2,211 parts have a text.
+- Checked: `node scripts/atlas/check.mjs` builds every new model with every choice and both ends of every slider (closed surfaces, explained parts, at most 60,000 triangles); in the browser every model was opened and every control, undo, redo and sheet pressed at PC size, and the screens looked at in phone size.
+
+### Still shallow
+- **Not tried on a phone or tablet**, so speed, touch and fit there are unknown. The Windows self-test has not been run.
+- Models are drawn to show the idea, not to scale or engineering detail: the engine has no cooling, oil or camshaft; the volcano no real terrain; plate borders are blocks.
+- Reactions are four, written by hand; molecules cannot be built by the student. The periodic table ends at element 54.
+- Physics leaves out air resistance, friction and damping. Lenses are thin lenses. Electric field lines are drawn from a fixed set of charges.
+- Play changes values without an undo step; undo returns to the value before a slider or choice was touched.
+- Guided tours exist only for the models that had them; new models have the lab's words instead. English only.
+- Triangles of the older hand-made models (animal and plant cell) are far above 60,000; only the new ones were held to that.
+

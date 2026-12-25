@@ -146,7 +146,12 @@ class NoteStore(private val driver: SqlDriver, private val clock: () -> Long) {
     private val floors = HashMap<String, Long>()
 
     /** Another device turned out to have this one's id (a copied database). */
-    internal fun renewDeviceId(): String { deviceId = newId(); q.putSetting(KEY_DEVICE_ID, deviceId); counter = 0; q.putSetting(KEY_COUNTER, "0"); return deviceId }
+    internal fun renewDeviceId(): String {
+        deviceId = newId(); q.putSetting(KEY_DEVICE_ID, deviceId); counter = 0; q.putSetting(KEY_COUNTER, "0")
+        // "Sent up to" counted the old id's edits: kept, it would hold back every edit of the new one.
+        for (k in q.settingKeys().executeAsList()) if (k.startsWith("sync.out.")) q.deleteSetting(k)
+        return deviceId
+    }
 
     // ---- Settings ----
 

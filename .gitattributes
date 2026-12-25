@@ -1,3 +1,7 @@
 gradlew text eol=lf
 *.bat text eol=crlf
 *.jar binary
+
+# Text the app reads at run time must keep its bytes on every PC.
+core-ui/src/commonMain/resources/**/*.txt text eol=lf
+core-ui/src/jvmTest/resources/*.txt text eol=lf

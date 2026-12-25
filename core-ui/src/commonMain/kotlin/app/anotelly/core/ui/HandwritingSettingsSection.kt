@@ -45,9 +45,9 @@ internal fun HandwritingSettingsSection(app: AppState) {
     val config = settings.config
     val language = settings.language()
 
-    Detail("Select handwriting with the Lasso and tap Beautify. You check the words first, and your ink is kept underneath.")
+    Detail("Lasso your writing, then tap Beautify. Your ink is kept.")
 
-    LiveSettings(app)
+    if (config.live) LiveOptions(app)
     ReaderChoice(app)
     HandChoice(app)
 
@@ -70,14 +70,14 @@ internal fun HandwritingSettingsSection(app: AppState) {
         settings.update(config.copy(unifySize = it))
     }
     Label("Snapping: ${(config.snapping * 100).roundToInt()}%")
-    Detail("0% keeps each word where and as wide as you wrote it; 100% makes straight, evenly spaced lines.")
+    Detail("0%: words stay put. 100%: neat straight lines.")
     Slider(config.snapping, { settings.update(config.copy(snapping = it)) })
-    SwitchRow("Keep numbers and symbols as ink", "Words with no letters are left as written. You can still convert one in the review.", config.keepNumbers) {
+    SwitchRow("Keep numbers and symbols as ink", "Leaves numbers and symbols as written.", config.keepNumbers) {
         settings.update(config.copy(keepNumbers = it))
     }
 
     Label("My words")
-    Detail("Names and terms you write often. They are preferred when the recogniser is unsure.")
+    Detail("Names you write often. Helps reading.")
     var word by remember { mutableStateOf("") }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(word, { word = it }, singleLine = true, modifier = Modifier.leavesWithKeyboard().weight(1f), placeholder = { Text("One word") })
@@ -93,10 +93,10 @@ internal fun HandwritingSettingsSection(app: AppState) {
     TextButton(onClick = { advanced = !advanced }) { DsLabel("Advanced", trailing = if (advanced) DsIcon.ChevronUp else DsIcon.ChevronDown) }
     if (advanced) {
         Label("Gap between words: ${(config.gapShare * 100).roundToInt()}% of the letter height")
-        Detail("Raise it if one word comes out in pieces; lower it if two words run together.")
+        Detail("Raise if words split, lower if they join.")
         Slider(config.gapShare, { settings.update(config.copy(gapShare = it)) }, valueRange = HandwritingConfig.GAP_RANGE)
         Label("Pause that suggests a new word: ${config.pauseMs} ms")
-        Detail("Pausing longer than this lets a smaller gap separate words.")
+        Detail("A longer pause starts a new word.")
         val range = HandwritingConfig.PAUSE_RANGE
         Slider(config.pauseMs.toFloat(), { settings.update(config.copy(pauseMs = it.roundToInt())) }, valueRange = range.first.toFloat()..range.last.toFloat())
         TextButton(onClick = {
@@ -108,13 +108,10 @@ internal fun HandwritingSettingsSection(app: AppState) {
     if (recognizer.downloadable) {
         Label("About Google ML Kit")
         Detail(
-            "Handwriting is read on this device by Google's ML Kit; your ink and text are not sent anywhere. ML Kit " +
-                "itself contacts Google to download language models and sends performance and usage metrics, including " +
-                "the languages you use, device and app details and an installation identifier. It starts only once you " +
-                "open Beautify or this settings section.",
+            "Your writing stays on this device. Google ML Kit downloads languages and sends Google usage data: languages, device, app and an install ID.",
         )
     } else {
-        Detail("Handwriting is read by the recogniser built into Windows, on this PC.")
+        Detail("Windows reads handwriting on this PC.")
     }
 }
 

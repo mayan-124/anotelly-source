@@ -30,7 +30,7 @@ class WindowsBrowserTest {
         ui { app.shell.atlasOpen = true; c = BrowserCanvas(b, app.web, WebPage(), app.atlas) { app.atlas.failed = true }; frame = JFrame("Anotelly atlas test").apply { isUndecorated = true; add(c); setSize(1000, 760); setLocation(40, 40); focusableWindowState = false; isVisible = true } }
         fun js(t: String): String = CompletableFuture<String?>().also { f -> b.post { c.view!!.run(t) { f.complete(it) } } }.get(40, TimeUnit.SECONDS).orEmpty().trim('"')
         try {
-            until("the atlas answers") { app.atlas.failed || app.atlas.ready }; assertFalse(app.atlas.failed); val a = System.nanoTime(); while (js("String(window.__atlas?.A.set?.parts.length)") != "2211") { check(System.nanoTime() - a < 40e9) { "the body did not open" }; Thread.sleep(50) }
+            until("the atlas answers") { app.atlas.failed || app.atlas.ready }; assertFalse(app.atlas.failed); js("window.atlas.open('body');0"); val a = System.nanoTime(); while (js("String(window.__atlas?.A.set?.parts.length)") != "2211") { check(System.nanoTime() - a < 40e9) { "the body did not open" }; Thread.sleep(50) }
             println("atlas: body on screen after ${(System.nanoTime() - began) / 1_000_000} ms, drawn by ${js("(()=>{const g=__atlas.st.renderer.getContext(),e=g.getExtension('WEBGL_debug_renderer_info');return g.getParameter(e.UNMASKED_RENDERER_WEBGL)})()")}")
             println("atlas: steps " + js("(window.__log||[]).join(' | ')"))
             js("window.t0=performance.now();window.n0=0;__atlas.st.spin=true;(function f(){n0++;if(performance.now()-t0<2000)requestAnimationFrame(f);else window.fps=Math.round(n0/2)})();0"); Thread.sleep(2300); println("atlas: turning at ${js("String(window.fps)")} frames a second")

@@ -47,7 +47,9 @@ object AndroidSecrets : SecretBox {
 @Composable
 fun AndroidBrowser(web: WebState, page: WebPage, modifier: Modifier) {
     var view by remember { mutableStateOf<WebView?>(null) }
-    AndroidView(
+    // A new one is made when the drawing process of the old one has ended.
+    var made by remember { mutableStateOf(0) }
+    androidx.compose.runtime.key(made) { AndroidView(
         modifier = modifier,
         factory = { context ->
             WebView(context).apply {
@@ -60,13 +62,15 @@ fun AndroidBrowser(web: WebState, page: WebPage, modifier: Modifier) {
                     override fun onPageStarted(v: WebView, url: String, icon: Bitmap?) { page.loading = true; told() }
                     override fun onPageFinished(v: WebView, url: String) { page.loading = false; page.title = v.title.orEmpty(); told(); web.visited(url, page.title) }
                     override fun doUpdateVisitedHistory(v: WebView, url: String, again: Boolean) { if (page.url != null && WebState.safe(url) != null) page.url = url; told() }
+                    // A heavy site can end the drawing process; without this the whole app ends with it. Back to the start page, not into the same site.
+                    override fun onRenderProcessGone(v: WebView, d: android.webkit.RenderProcessGoneDetail): Boolean { view = null; page.url = null; page.title = ""; page.loading = false; made++; return true }
                 }
                 webChromeClient = object : WebChromeClient() { override fun onReceivedTitle(v: WebView, title: String?) { page.title = title.orEmpty() } }
                 page.back = { goBack() }; page.forward = { goForward() }; page.reload = { reload() }; view = this
             }
         },
         onRelease = { it.stopLoading(); it.destroy(); page.back = {}; page.forward = {}; page.reload = {}; page.loading = false },
-    )
+    ) }
     LaunchedEffect(view, page.url) { val v = view ?: return@LaunchedEffect; val u = page.url?.let(WebState::safe) ?: return@LaunchedEffect; if (v.url != u) v.loadUrl(u) }
 }
 

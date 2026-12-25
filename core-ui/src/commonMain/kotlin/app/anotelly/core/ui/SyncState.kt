@@ -158,7 +158,7 @@ internal fun SyncSettings(app: AppState) {
     val p = s.platform ?: return
     val c = Ds.colors
     Column(verticalArrangement = Arrangement.spacedBy(DsSpace.sm)) {
-        Text("Your notebooks on all your devices, without an account. Edits from both sides are kept.", style = DsType.body, color = c.onSurfaceMuted)
+        Text("Same notebooks on all devices. No account.", style = DsType.body, color = c.onSurfaceMuted)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(DsSpace.sm)) {
             for ((w, label) in listOf(SyncWay.Off to "Off", SyncWay.Folder to "Cloud folder", SyncWay.Wifi to "Wi-Fi")) DsChip(label, s.way == w, { s.choose(w) }, checkMark = false)
         }
@@ -170,7 +170,7 @@ internal fun SyncSettings(app: AppState) {
                 DsButton(if (s.folder.isEmpty()) "Choose folder" else "Change folder", { s.pickFolder() }, icon = DsIcon.Folder)
             }
             SyncWay.Wifi -> if (p.canHost) {
-                Text("On the tablet, open Settings, Sync, Wi-Fi and type these two. Both must be in the same network and Anotelly open here.", style = DsType.body, color = c.onSurface)
+                Text("On the tablet: Settings > Backup and sync > Sync > Wi-Fi. Type these. Same network needed.", style = DsType.body, color = c.onSurface)
                 val h = s.hosted
                 if (h != null) SelectionContainer {
                     Column(Modifier.fillMaxWidth().background(c.accentSoft, DsShape.medium).padding(DsSpace.md)) {
@@ -182,7 +182,7 @@ internal fun SyncSettings(app: AppState) {
                 }
                 DsButton("New code", { s.newCode() }, kind = DsButtonKind.Quiet)
             } else {
-                Text("On the PC, open Settings, Sync, Wi-Fi. Type the address and the code it shows.", style = DsType.body, color = c.onSurface)
+                Text("On the PC: Settings > Backup and sync > Sync > Wi-Fi. Type its address and code.", style = DsType.body, color = c.onSurface)
                 OutlinedTextField(s.address, { s.address = it }, Modifier.fillMaxWidth().leavesWithKeyboard(), label = { Text("Address") }, singleLine = true)
                 OutlinedTextField(s.code, { s.code = it }, Modifier.fillMaxWidth().leavesWithKeyboard(), label = { Text("Pairing code") }, singleLine = true)
                 DsButton("Connect", { s.connect() }, kind = DsButtonKind.Primary, enabled = s.address.isNotBlank() && s.code.isNotBlank() && !s.running)

@@ -87,12 +87,12 @@ fun PagesZoomSettingsSection(app: AppState) {
             for (l in ZoomSettings.LEVELS) FilterChip(z.level == l, { s.updateZoom(z.copy(level = l)) }, label = { Text("$l%") })
         }
     }
-    SwitchRow("Animate zoom and page jumps", "Zoom, fit buttons and page jumps glide instead of jumping.", z.animate) { s.updateZoom(z.copy(animate = it)) }
-    SwitchRow("Fling", "After a quick pan the page keeps gliding and slows down. Touch the page to stop it.", z.fling) { s.updateZoom(z.copy(fling = it)) }
-    SwitchRow("Remember zoom for each notebook", "A notebook opens at the zoom and place where you left it.", z.remember) { s.updateZoom(z.copy(remember = it)) }
+    SwitchRow("Animate zoom and page jumps", "Smooth zoom and page jumps.", z.animate) { s.updateZoom(z.copy(animate = it)) }
+    SwitchRow("Fling", "The page glides after a swipe.", z.fling) { s.updateZoom(z.copy(fling = it)) }
+    SwitchRow("Remember zoom for each notebook", "Reopens where you left it.", z.remember) { s.updateZoom(z.copy(remember = it)) }
     SwitchRow(
         "Scale writing when a page changes size",
-        "The starting choice in the page size dialog. Off: the writing stays where it is.",
+        "On: writing resizes with the page.",
         z.scaleOnResize,
     ) { s.updateZoom(z.copy(scaleOnResize = it)) }
 }

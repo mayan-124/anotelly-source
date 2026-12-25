@@ -230,11 +230,13 @@ class AndroidUiTest {
     fun settingsOnAPhoneAreAListThatOpensOneGroup() = runTest {
         val rig = panelRig("Finger")
         screen(rig.app, settings = true, width = 390) {
-            assertTrue(has("Layout") && has("Appearance") && !has("Text size"))
+            assertTrue(has("Pen and writing") && has("Appearance") && !has("Text size"))
             click("Appearance")
-            assertTrue(has("Text size"), "the group is open")
+            assertTrue(has("Text size and contrast") && !has("Text size"), "the group is open, its headings closed")
+            click("Text size and contrast")
+            assertTrue(has("Text size"), "the heading is open")
             click("Back to Settings")
-            assertTrue(has("Layout") && !has("Text size"), "back to the list")
+            assertTrue(has("Pen and writing") && !has("Text size"), "back to the list")
         }
         coroutineContext.cancelChildren()
     }

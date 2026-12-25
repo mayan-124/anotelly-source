@@ -6,6 +6,7 @@ import app.anotelly.core.storage.SyncPlace
 import app.anotelly.core.storage.WifiPlace
 import app.anotelly.core.storage.WifiServer
 import app.anotelly.core.storage.newPairingCode
+import app.anotelly.core.storage.writeWhole
 import app.anotelly.core.ui.HostedSync
 import app.anotelly.core.ui.SyncPlatform
 import java.io.File
@@ -31,6 +32,6 @@ class WindowsSync(private val files: AppFiles, private val choose: () -> File?) 
     }
     override fun newCode() = newPairingCode()
     override fun readPdf(id: String) = files.pdfFor(id).takeIf { it.isFile }?.readBytes()
-    override fun writePdf(id: String, data: ByteArray) { files.pdfFor(id).apply { parentFile?.mkdirs() }.writeBytes(data) }
+    override fun writePdf(id: String, data: ByteArray) { files.pdfFor(id).writeWhole(data) }
     override fun hasPdf(id: String) = files.pdfFor(id).isFile
 }

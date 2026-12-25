@@ -39,8 +39,7 @@ const val HISTORY_EXPLAIN =
 
 /** Where the history is kept. */
 const val HISTORY_SAVED_NOTE =
-    "The history is saved inside the notebook, so Undo and Redo still work after you close and reopen it. " +
-        "Steps beyond the limit can no longer be undone, but nothing is removed from the notebook itself."
+    "Undo still works after you reopen."
 
 /** Windows keys, shown in the panel and in Settings. */
 const val HISTORY_KEYS = "Keys: Ctrl+Z undo · Ctrl+Y or Ctrl+Shift+Z redo · Ctrl+H this panel."
@@ -126,7 +125,7 @@ fun UndoSettingsSection(app: AppState) {
         Text(HISTORY_SAVED_NOTE, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         SwitchRow(
             "Keep the history after closing",
-            "On: Undo and Redo come back when you open the notebook again. Off: every notebook starts with an empty history, and what was saved is forgotten.",
+            "Off: history is cleared when you close.",
             s.keepHistory,
         ) { s.updateKeepHistory(it) }
         Label("Steps kept")
@@ -134,8 +133,7 @@ fun UndoSettingsSection(app: AppState) {
             for (n in UndoHistory.CHOICES) FilterChip(s.historyDepth == n, { s.updateHistoryDepth(n) }, label = { Text("$n") })
         }
         Text(
-            "How far back Undo reaches in each notebook. A longer history uses a little more memory while a notebook is open. " +
-                "Lowering it hides the oldest steps; raising it again brings them back, because the notebook keeps them.",
+            "More steps use more memory.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -143,12 +141,12 @@ fun UndoSettingsSection(app: AppState) {
             val t = s.fingerTaps
             SwitchRow(
                 "Two-finger tap undoes",
-                "Tap the page with two fingers at once. Ignored while the stylus is near, and when the fingers move or stay down (panning, zooming).",
+                "Tap with two fingers to undo.",
                 t.twoFingerUndo,
             ) { s.updateFingerTaps(t.copy(twoFingerUndo = it)) }
             SwitchRow(
                 "Three-finger tap redoes",
-                "Tap with three fingers at once. A resting palm or a fourth finger never counts.",
+                "Tap with three fingers to redo.",
                 t.threeFingerRedo,
             ) { s.updateFingerTaps(t.copy(threeFingerRedo = it)) }
             if (t.any) {
@@ -160,7 +158,7 @@ fun UndoSettingsSection(app: AppState) {
             }
         } else {
             Text(
-                "Finger taps for Undo and Redo need a screen that reports each finger. Windows reports touch as a mouse, so use the keyboard.",
+                "No finger taps on Windows. Use the keyboard.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 8.dp),

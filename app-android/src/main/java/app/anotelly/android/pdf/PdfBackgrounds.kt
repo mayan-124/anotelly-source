@@ -33,6 +33,8 @@ class PdfBackgrounds(file: File, private val onRendered: () -> Unit) {
     }
     private val pending = HashSet<Long>()
     private val failed = FailedRenders()
+    /** Pages too large to be drawn as wide as asked, with the width they get instead. */
+    private val widest = java.util.concurrent.ConcurrentHashMap<Int, Int>()
     @Volatile private var closed = false
 
     private val cache = object : LruCache<Int, Bitmap>(CACHE_BYTES) {
@@ -49,7 +51,7 @@ class PdfBackgrounds(file: File, private val onRendered: () -> Unit) {
     /** Best available bitmap for [pageIndex]; requests a sharper one if it is below [widthPx]. */
     fun bitmap(pageIndex: Int, widthPx: Float): Bitmap? {
         if (closed || pageIndex !in 0 until renderer.pageCount) return null
-        val wanted = bucket(widthPx)
+        val wanted = minOf(bucket(widthPx), widest[pageIndex] ?: MAX_WIDTH)
         val have = synchronized(cache) { cache.get(pageIndex) }
         if (have == null || have.width < wanted) request(pageIndex, wanted, cache)
         return have
@@ -79,10 +81,16 @@ class PdfBackgrounds(file: File, private val onRendered: () -> Unit) {
             try {
                 if (closed) return@execute
                 val bmp = renderer.openPage(pageIndex).use { page ->
-                    val height = (width.toFloat() * page.height / page.width).toInt().coerceAtLeast(1)
-                    val b = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                    // Several pages on screen must fit the cache together: one that pushes the next out is drawn again for ever.
+                    var w = width
+                    if (into === cache) {
+                        val most = kotlin.math.sqrt(MAX_PIXELS.toDouble() * page.width / page.height).toInt().coerceAtLeast(1)
+                        if (most < w) { w = most; widest[pageIndex] = most }
+                    }
+                    val height = (w.toFloat() * page.height / page.width).toInt().coerceAtLeast(1)
+                    val b = Bitmap.createBitmap(w, height, Bitmap.Config.ARGB_8888)
                     b.eraseColor(Color.WHITE)
-                    val m = Matrix().apply { setScale(width.toFloat() / page.width, height.toFloat() / page.height) }
+                    val m = Matrix().apply { setScale(w.toFloat() / page.width, height.toFloat() / page.height) }
                     page.render(b, null, m, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                     b
                 }
@@ -138,5 +146,7 @@ class PdfBackgrounds(file: File, private val onRendered: () -> Unit) {
         private const val CACHE_BYTES = 96 * 1024 * 1024
         private const val THUMBNAIL_CACHE_BYTES = 16 * 1024 * 1024
         private const val MAX_WIDTH = 3072
+        /** A third of the cache, at 4 bytes a dot. */
+        private const val MAX_PIXELS = CACHE_BYTES / 12
     }
 }

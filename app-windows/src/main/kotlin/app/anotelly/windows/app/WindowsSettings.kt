@@ -14,11 +14,11 @@ import kotlin.math.pow
 enum class InputMode(val id: String, val label: String, val detail: String) {
     Auto(
         "auto", "Automatic",
-        "Windows Ink first. If Windows Ink sees no pen but Wintab does (tablet driver with Windows Ink off), Wintab is used.",
+        "Windows Ink, or Wintab if needed.",
     ),
-    WindowsInk("windowsInk", "Windows Ink", "Only the Windows pointer API. Needs the tablet driver's Windows Ink option on."),
-    Wintab("wintab", "Wintab", "Only Wintab, from the tablet driver. Use it when the driver has Windows Ink off."),
-    MouseOnly("mouse", "Mouse only", "Ignore pen data. A pen still works as a mouse, without pressure."),
+    WindowsInk("windowsInk", "Windows Ink", "Needs Windows Ink on in the tablet driver."),
+    Wintab("wintab", "Wintab", "Use when Windows Ink is off in the driver."),
+    MouseOnly("mouse", "Mouse only", "No pen pressure."),
     ;
 
     companion object {

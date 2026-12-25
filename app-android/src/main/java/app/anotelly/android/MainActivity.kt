@@ -264,7 +264,8 @@ class MainActivity : ComponentActivity() {
             val title = savedInstanceState.getString(STATE_EXPORT_TITLE)
             if (id != null && title != null) pendingExport = id to title
         }
-        if (savedInstanceState == null) accept(intent)
+        // Opened again from the list of recent apps, the intent is the old one: the file must not be imported a second time.
+        if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) accept(intent)
         enableEdgeToEdge()
         setContent {
             var state by remember { mutableStateOf<AppState?>(null) }

@@ -125,6 +125,29 @@ class RecognitionTest {
         assertEquals(listOf(5, 5), InkSegmenter.segment(genre + below).map { l -> l.words.sumOf { it.strokes.size } })
     }
 
+    /** Found on a friend's phone: words written under each other, close, with tall capitals and tails, were read as one. */
+    @Test
+    fun wordsUnderEachOtherStayOnTheirOwnLines() {
+        // A cursive word in one stroke: a capital rising 14 above the baseline, four letters 10 high and a tail 12 below.
+        fun word(id: String, base: Float, start: Long) = Stroke(id, BrushSpec("pen", 0, 1f), StrokePoints.Builder().apply {
+            val shape = listOf(0f to 0f, 3f to -24f, 8f to -12f, 12f to 0f) + (0..15).map { 14f + it * 2.5f to if (it % 2 == 0) -10f else 0f } + listOf(54f to -10f, 55f to 12f, 50f to 8f, 62f to -10f, 66f to 0f)
+            var t = 0
+            for ((a, b) in shape.zipWithNext()) for (k in 0 until 6) { add(20f + a.first + (b.first - a.first) * k / 6f, base + a.second + (b.second - a.second) * k / 6f, .5f, timeMs = t); t += 8 }
+        }.build(), startMs = start)
+        for (pitch in listOf(22f, 26f, 32f)) {
+            val three = (0..2).map { word("w$it", 100f + it * pitch, 1_000L + it * 2_000L) }
+            assertEquals(listOf(listOf("w0"), listOf("w1"), listOf("w2")), ids(InkSegmenter.segment(three)), "lines $pitch apart")
+        }
+    }
+
+    /** A fresh copy of the code on Windows can give the word lists Windows line ends: every word then had a stray sign. */
+    @Test
+    fun wordListsWithWindowsLineEndsAreRead() {
+        val prices = WordPrices("the!\r\ncat#\r\n", pairs = "the cat5\r\n")
+        assertTrue(prices.knows("cat") && prices.knows("the"))
+        assertTrue(prices.word("cat") > prices.word("qzx"))
+    }
+
     private val font = object : FontMetrics {
         override val xHeight = 0.5f
         override val capHeight = 0.7f

@@ -28,10 +28,35 @@ import app.anotelly.windows.input.PenEvent
 import app.anotelly.windows.input.PenPhase
 import javax.swing.SwingUtilities
 
-/** Settings → Input on Windows: pen path, mouse, side button, pressure curve, smoothing. */
+/** Settings → Writing on Windows: the mouse and side button, and with [more] the pen path, pressure and smoothing. */
 @Composable
-fun InputSettingsSection(app: AppState, win: WindowsSettings, pen: PenInputService) {
+fun InputSettingsSection(app: AppState, win: WindowsSettings, pen: PenInputService, more: Boolean) {
     Column {
+        if (!more) {
+            SwitchRow(
+                "Mouse draws",
+                "On: left button draws. Right button moves the page.",
+                app.fingerDraws,
+            ) { app.fingerDraws = it }
+            SwitchRow(
+                "Side button erases",
+                "Hold the pen button to erase.",
+                win.sideButtonErases,
+            ) { win.updateSideButtonErases(it) }
+            if (!win.sideButtonErases) {
+                SwitchRow(
+                    "Side button draws with the previous pen",
+                    "Hold the pen button to use your last pen.",
+                    win.sideButtonPreviousPen,
+                ) { win.updateSideButtonPreviousPen(it) }
+                SwitchRow(
+                    "Side button picks a colour",
+                    "Hold the button and touch to pick a colour.",
+                    win.sideButtonPicksColor,
+                ) { win.updateSideButtonPicksColor(it) }
+            }
+            return@Column
+        }
         Label("Pen input")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (m in InputMode.entries) {
@@ -44,30 +69,6 @@ fun InputSettingsSection(app: AppState, win: WindowsSettings, pen: PenInputServi
         Hint(win.inputMode.detail)
         Hint("Now: ${pen.status}")
 
-        SwitchRow(
-            "Mouse draws",
-            "On: the left mouse button draws, with pressure simulated from speed. Off: it pans. " +
-                "The right or middle button always pans; Ctrl + wheel zooms. Touch screens count as a mouse.",
-            app.fingerDraws,
-        ) { app.fingerDraws = it }
-        SwitchRow(
-            "Side button erases",
-            "Touching down with the pen's side button held erases, whatever the tablet driver maps the button to.",
-            win.sideButtonErases,
-        ) { win.updateSideButtonErases(it) }
-        if (!win.sideButtonErases) {
-            SwitchRow(
-                "Side button draws with the previous pen",
-                "Hold the side button to draw with the pen or brush you picked before this one, for example to switch between a pencil and a shading brush without the toolbar.",
-                win.sideButtonPreviousPen,
-            ) { win.updateSideButtonPreviousPen(it) }
-            SwitchRow(
-                "Side button picks a colour",
-                "Touch the page with the side button held to take the colour under the pen (eyedropper).",
-                win.sideButtonPicksColor,
-            ) { win.updateSideButtonPicksColor(it) }
-        }
-
         PressureSettings(win.curvePosition, win.strength, win::updateCurvePosition, win::updateStrength)
         WindowsPressureTest(win, pen)
 
@@ -76,18 +77,17 @@ fun InputSettingsSection(app: AppState, win: WindowsSettings, pen: PenInputServi
             Slider(win.smoothing, { win.updateSmoothing(it) }, valueRange = 0f..0.9f, modifier = Modifier.width(260.dp))
             Text(if (win.smoothing < 0.05f) "Off" else "%.2f".format(win.smoothing), style = MaterialTheme.typography.bodyMedium)
         }
-        Hint("Evens out small wobbles in slow writing. Fast strokes are smoothed less so the ink keeps up.")
+        Hint("Steadies shaky lines.")
 
-        Label("Diagnostics")
+        Label("Finding problems")
         SwitchRow(
             "Show the pen status on the page",
-            "A small pill in the corner of the page: the pen path in use, whether the pen is in range, the pressure and the last stroke. " +
-                "Click it on the page to force Windows Ink, Wintab or the mouse. Off by default.",
+            "Shows pen status in a page corner.",
             win.penStatusPill,
         ) { win.updatePenStatusPill(it) }
         SwitchRow(
-            "Pen debug overlay",
-            "Shows pen values, sample rates and latency on the writing screen.",
+            "Show pen details while writing",
+            "Shows pen numbers while you write.",
             win.debugOverlay,
         ) { win.updateDebugOverlay(it) }
     }

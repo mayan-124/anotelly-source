@@ -1,5 +1,6 @@
 package app.anotelly.windows.app
 
+import app.anotelly.core.storage.writeWhole
 import app.anotelly.windows.export.PageImages
 import androidx.compose.ui.geometry.Offset
 import app.anotelly.core.ui.*
@@ -156,7 +157,7 @@ private fun fromFile(app: AppState,src: IncomingFile,target: (String) -> File): 
         "pdf" -> Incoming(src.name,sizes={ PdfAppend.inspect(src.file) },
             append={ id,pages -> PdfAppend.append(target(id),src.file,pages) },dispose=discard)
         "anote" -> Incoming(src.name,archive={ app.onStore {
-            src.importNotebook(this) { id,bytes -> target(id).writeBytes(bytes) }
+            src.importNotebook(this) { id,bytes -> target(id).writeWhole(bytes) }
         } },dispose=discard)
         else -> Incoming(src.name,picture=PictureSource(src.name) { ImageImport.decode(src,it) },dispose=discard)
     }

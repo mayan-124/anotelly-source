@@ -78,7 +78,8 @@ class JvmVault(private val store: NoteStore, private val pdfFor: (String) -> Fil
         val pdf = pdfFor(id)
         val archive = ByteArrayOutputStream().also { out -> NotebookArchive.write(store, id, { pdf.takeIf { it.isFile }?.inputStream() }, out) }.toByteArray()
         // Never throw the readable copy away for something that cannot be read back.
-        validateNotebook(id, archive)
+        val check = validateNotebook(id, archive)
+        if (pdf.isFile) require(check.pdf?.size?.toLong() == pdf.length()) { "The PDF could not be locked with the notebook" }
         val dataKey = Seal.bytes(32)
         val rsa = Cipher.getInstance(RSA).apply { init(Cipher.ENCRYPT_MODE, KeyFactory.getInstance("RSA").generatePublic(X509EncodedKeySpec(raw(h.public)))) }
         val out = ByteArrayOutputStream()
@@ -106,7 +107,7 @@ class JvmVault(private val store: NoteStore, private val pdfFor: (String) -> Fil
         } catch (_: java.security.GeneralSecurityException) { return false }
         val archive = Seal.unlock(dataKey, b.body, id.encodeToByteArray()) ?: return false
         val c = validateNotebook(id, archive)
-        c.pdf?.let { pdf -> pdfFor(id).run { parentFile?.mkdirs(); writeBytes(pdf) } }
+        c.pdf?.let { pdfFor(id).writeWhole(it) }
         store.unsealInto(c.state, c.log)
         return true
     }

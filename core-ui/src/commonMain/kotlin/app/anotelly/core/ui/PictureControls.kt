@@ -22,13 +22,12 @@ val destinations = listOf("This page","New pages","Another notebook","New notebo
 internal fun PictureOptions(settings: AppSettings) {
     val p = settings.pictures
     Column {
-        Text("Pictures and imports", style = MaterialTheme.typography.titleMedium)
         Row {
             for (n in listOf(2400,4096)) FilterChip(p.side == n, { settings.updatePictures(p.copy(side=n)) }, { Text("$n px") })
         }
         Text("JPEG quality · "+p.quality+"%")
         Slider(p.quality.toFloat(), { settings.updatePictures(p.copy(quality=it.toInt())) }, valueRange=60f..100f)
-        Text("Larger images use more space. Each page holds up to 64 MiB of decoded pictures.")
+        Text("Bigger pictures use more space.")
         Row { Checkbox(p.hold,{ settings.updatePictures(p.copy(hold=it)) }); Text("Hold to paste when fingers pan") }
         Text("Shared files")
         destinations.forEachIndexed { i,label ->

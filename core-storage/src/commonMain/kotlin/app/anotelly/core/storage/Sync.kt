@@ -110,8 +110,9 @@ class SyncEngine(
         val mine = store.use { getSetting("sync.token") }
         if (seen != null && mine != null && seen != mine) me = store.use { renewDeviceId() }
         val token = newId()
-        store.use { putSetting("sync.token", token) }
+        // The folder first: were it the other way round, a folder that cannot be written would make this look like a copy next time.
         place.write("devices/$me.json", buildJsonObject { put("name", deviceName); put("token", token); put("seen", clock()) }.toString().encodeToByteArray())
+        store.use { putSetting("sync.token", token) }
         return me
     }
 

@@ -475,11 +475,17 @@ fun EditorState.saveTextBox(draft: TextDraft, box: PageElement, height: Float) {
  * UI thread; until it is done [get] returns null and the page redraws when it is ready.
  */
 class ImageCache internal constructor(private val editor: EditorState) {
-    private val decoded = LinkedHashMap<String, androidx.compose.ui.graphics.ImageBitmap?>()
+    private class Kept(val image: androidx.compose.ui.graphics.ImageBitmap?) {
+        var used = kotlin.time.TimeSource.Monotonic.markNow()
+        val bytes get() = (image?.width ?: 0).toLong() * (image?.height ?: 0) * 4
+    }
+
+    /** The one drawn longest ago first. */
+    private val decoded = LinkedHashMap<String, Kept>()
     private val pending = HashSet<String>()
 
     fun get(assetId: String): androidx.compose.ui.graphics.ImageBitmap? {
-        if (decoded.containsKey(assetId)) return decoded[assetId]
+        decoded.remove(assetId)?.let { it.used = kotlin.time.TimeSource.Monotonic.markNow(); decoded[assetId] = it; return it.image }
         if (assetId in pending) return null
         val asset = editor.state.asset(assetId) ?: return null
         pending += assetId
@@ -487,15 +493,19 @@ class ImageCache internal constructor(private val editor: EditorState) {
             val img = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
                 runCatching { decodeImage(asset.bytes) }.getOrNull()
             }
-            val cost = (img?.width ?: 0).toLong() * (img?.height ?: 0) * 4
-            while (decoded.isNotEmpty() && decoded.values.sumOf { (it?.width ?: 0).toLong() * (it?.height ?: 0) * 4 } + cost > 128L*1024*1024)
-                decoded.remove(decoded.keys.first())
-            decoded[assetId] = img
+            val new = Kept(img)
+            // Pictures drawn a moment ago stay even past the limit: dropped while on screen, they would be decoded again and again.
+            var held = decoded.values.sumOf { it.bytes } + new.bytes
+            val old = decoded.entries.iterator()
+            while (held > MOST_BYTES && old.hasNext()) { val e = old.next().value; if (e.used.elapsedNow().inWholeMilliseconds > 3000) { held -= e.bytes; old.remove() } }
+            decoded[assetId] = new
             pending -= assetId
             editor.requestRedraw()
         }
         return null
     }
+
+    private companion object { const val MOST_BYTES = 128L * 1024 * 1024 }
 }
 
 // ---- Page tools ----

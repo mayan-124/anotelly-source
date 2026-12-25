@@ -4,6 +4,7 @@ import app.anotelly.core.model.Rect
 import app.anotelly.core.model.Stroke
 import app.anotelly.core.model.union
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.math.max
 
 /** Where a word or line of ink sits: its box, baseline and letter height, in page units. */
@@ -44,50 +45,115 @@ object InkSegmenter {
     }
 
     /**
-     * From left to right each stroke joins the line in whose band of heights it lies, or opens a new one. What is left alone after that (the bar of
-     * an F, a tail, a tall letter) goes to the line that reaches it, and dots and commas to the nearest line. Judged on real words, which must stay
-     * in one piece, and on pages of them (scripts/beautify-reader).
+     * Where most of a stroke's ink lies from top to bottom: the middle 80 % of its length. Tall loops and tails reach into
+     * the next line; this part does not, so lines written close together stay apart.
+     */
+    private fun core(s: Stroke, step: Float): Pair<Float, Float> {
+        val p = s.points; val ys = ArrayList<Float>()
+        var walked = 0f; var next = 0f
+        for (i in 0 until p.size - 1) {
+            val length = hypot(p.x(i + 1) - p.x(i), p.y(i + 1) - p.y(i))
+            while (next <= walked + length && length > 0f) { ys += p.y(i) + (p.y(i + 1) - p.y(i)) * (next - walked) / length; next += step }
+            walked += length
+        }
+        if (ys.isEmpty()) ys += p.y(0)
+        ys.sort()
+        fun at(q: Float): Float { val x = q * (ys.size - 1); val i = x.toInt(); return if (i + 1 < ys.size) ys[i] + (ys[i + 1] - ys[i]) * (x - i) else ys[i] }
+        return at(0.1f) to at(0.9f)
+    }
+
+    private fun mid(v: List<Float>) = v.sorted()[v.size / 2]
+
+    /**
+     * Strokes are taken in the order they were written. Each joins the line whose letters are level with its own, the line
+     * being written first; going back far to the left and lower starts a new one. Pieces of a line that climbs are joined,
+     * a tall letter or tail left alone goes to the line it stands in, and dots, commas and bars go to the nearest line.
+     * The numbers were chosen on real handwriting set in pages of 1.8 to 4 letter heights per line (docs/features/live-beautify.md).
      */
     private fun lines(strokes: List<Stroke>): List<List<Stroke>> {
-        val b = strokes.map { box(it) }; val h = heightGuess(strokes)
-        val (body, small) = strokes.indices.partition { b[it].height > 0.45f * h }
+        val b = strokes.map { box(it) }
+        val h = b.map { it.height }.filter { it > 3f }.let { if (it.isEmpty()) 12f else mid(it) }
+        val cores = strokes.map { core(it, max(h * 0.08f, 0.5f)) }
+        fun top(i: Int) = cores[i].first
+        fun bottom(i: Int) = cores[i].second
+        val (body, small) = strokes.indices.partition { b[it].height > 0.45f * h || b[it].width > 0.9f * h }
+        val tallOnes = body.map { bottom(it) - top(it) }.filter { it > 0.2f * h }
+        /** A letter height as the cores show it. */
+        val letter = max(if (tallOnes.isEmpty()) 0.6f * h else mid(tallOnes), 0.35f * h)
+
+        fun apart(i: Int, j: Int) = max(max(b[j].left - b[i].right, b[i].left - b[j].right), 0f)
+        fun near(line: List<Int>, i: Int, most: Int) = if (line.size <= most) line else line.sortedBy { apart(i, it) }.take(most)
+        fun left(line: List<Int>) = line.minOf { b[it].left }
+        fun right(line: List<Int>) = line.maxOf { b[it].right }
+        /** How far [i] is off to the side of [line], in the unit [tall]. */
+        fun aside(line: List<Int>, i: Int, tall: Float) = max(max(left(line) - b[i].right, b[i].left - right(line)), 0f) / tall
+
         val lines = ArrayList<ArrayList<Int>>()
-        fun mid(v: List<Float>) = v.sorted()[v.size / 2]
-        /** The heights the line covers near x0..x1: a line may climb, so only its nearest strokes count. */
-        fun band(l: List<Int>, r: Rect): Pair<Float, Float> {
-            val near = if (l.size <= 5) l else l.sortedBy { max(max(b[it].left - r.right, r.left - b[it].right), 0f) }.take(5)
-            return mid(near.map { b[it].top }) to mid(near.map { b[it].bottom })
-        }
-        for (i in body.sortedBy { b[it].left }) {
-            var best: ArrayList<Int>? = null; var most = 0.25f
+        var last: ArrayList<Int>? = null
+        for (i in body) {
+            var best: ArrayList<Int>? = null; var least = Float.MAX_VALUE
             for (l in lines) {
-                val (top, bottom) = band(l, b[i])
-                val share = (minOf(bottom, b[i].bottom) - max(top, b[i].top)) / max(minOf(bottom - top, b[i].height), 1e-3f)
-                if (share > most) { most = share; best = l }
-            }
-            if (best != null) best += i else lines += arrayListOf(i)
-        }
-        for (l in lines.sortedBy { it.size }) {
-            if (l.size > max(2f, 0.34f * body.size)) continue
-            for (i in l.toList()) {
-                var best: ArrayList<Int>? = null; var least = Float.MAX_VALUE
-                for (m in lines) {
-                    if (m === l || m.size < l.size || m.isEmpty()) continue
-                    val (top, bottom) = band(m, b[i]); val tall = max(bottom - top, 0.6f * h)
-                    if (b[i].left > m.maxOf { b[it].right } + 3 * tall || b[i].right < m.minOf { b[it].left } - 3 * tall) continue
-                    val far = max(max(top - b[i].bottom, b[i].top - bottom), 0f) / tall
-                    if ((b[i].bottom < bottom && far < 1f || b[i].top > top && far < 0.35f) && far < least) { least = far; best = m }
+                val n = near(l, i, 5)
+                val t = mid(n.map { top(it) }); val u = mid(n.map { bottom(it) }); val tall = max(u - t, letter)
+                val middle = (top(i) + bottom(i)) / 2
+                val shared = (minOf(u, bottom(i)) - max(t, top(i))) / max(minOf(u - t, bottom(i) - top(i)), 1e-3f)
+                var far = abs(middle - (t + u) / 2) / tall - 0.5f * max(shared, 0f) + 0.3f * max(aside(l, i, tall) - 3f, 0f)
+                if (l === last) {
+                    far -= 0.6f
+                    val reached = l.takeLast(2).maxOf { b[it].right }; val under = middle - (t + u) / 2
+                    // Back to where the line began, clearly lower: the next line, however short the words are.
+                    if (under > tall && b[i].left < left(l) + tall && (b[i].right < reached - 0.3f * tall || b[i].left < reached - 1.5f * tall)) far += 1f
+                    if (under > 0.7f * tall && b[i].right < reached - 3 * tall) far += 1f
                 }
-                if (best != null && !(l.size > 1 && least > 0.6f)) { best += i; l -= i }
+                if (far < least) { least = far; best = l }
             }
+            last = if (best != null && least < 1.3f) best.also { it += i } else arrayListOf(i).also { lines += it }
         }
-        lines.removeAll { it.isEmpty() }
+
+        // Pieces of one line that climbs or was left and taken up again: end to end, and level where they meet.
+        fun band(line: List<Int>, x: Float): Pair<Float, Float> {
+            val n = line.sortedBy { max(max(b[it].left - x, x - b[it].right), 0f) }.take(4)
+            return mid(n.map { top(it) }) to mid(n.map { bottom(it) })
+        }
+        while (lines.size > 1) {
+            var from: ArrayList<Int>? = null; var into: ArrayList<Int>? = null; var least = 0.6f
+            for (p in lines) for (q in lines) {
+                if (p === q) continue
+                val p0 = left(p); val p1 = right(p); val q0 = left(q); val q1 = right(q)
+                if (p0 > q0 || minOf(p1, q1) - max(p0, q0) > 0.35f * max(minOf(p1 - p0, q1 - q0), 1f)) continue
+                val (pt, pb) = band(p, q0); val (qt, qb) = band(q, p1)
+                val tall = max(minOf(pb - pt, qb - qt), letter)
+                val off = abs((pt + pb) / 2 - (qt + qb) / 2) / tall
+                if (q0 - p1 < 6 * tall && off < least) { least = off; into = p; from = q }
+            }
+            if (into == null || from == null) break
+            into += from; lines.remove(from)
+        }
+
+        for (l in lines.sortedBy { it.size }) {
+            if (l.size > 2 || lines.size < 2) continue
+            for (i in l.toList()) {
+                var best: ArrayList<Int>? = null; var most = 0.6f
+                for (m in lines) {
+                    if (m === l || m.size < l.size) continue
+                    val n = near(m, i, 5)
+                    val t = mid(n.map { b[it].top }); val u = mid(n.map { b[it].bottom }); val tall = max(u - t, 0.6f * h)
+                    if (aside(m, i, tall) > 3f) continue
+                    val shared = (minOf(u, bottom(i)) - max(t, top(i))) / max(bottom(i) - top(i), 1e-3f)
+                    if (shared > most) { most = shared; best = m }
+                }
+                if (best != null) { best += i; l.remove(i) }
+            }
+            if (l.isEmpty()) lines.remove(l)
+        }
+
         for (i in small) {
-            val c = (b[i].top + b[i].bottom) / 2; var best: ArrayList<Int>? = null; var least = 2.5f
+            val c = (b[i].top + b[i].bottom) / 2; var best: ArrayList<Int>? = null; var least = 2f
             for (l in lines) {
-                val (top, bottom) = band(l, b[i]); val tall = max(bottom - top, 0.6f * h)
-                val aside = max(max(l.minOf { b[it].left } - b[i].right, b[i].left - l.maxOf { b[it].right }), 0f) / tall
-                val far = (if (c < top) (top - c) / tall else if (c > bottom) (c - bottom) / tall * 1.8f else 0f) + 0.25f * max(aside - 1.5f, 0f)
+                val n = near(l, i, 5)
+                val t = mid(n.map { top(it) }); val u = mid(n.map { bottom(it) }); val tall = max(u - t, letter)
+                // Dots and bars stand above their letters far more often than below them.
+                val far = (if (c < t) (t - c) / tall * 0.8f else if (c > u) (c - u) / tall * 1.8f else 0f) + 0.25f * max(aside(l, i, tall) - 1.5f, 0f)
                 if (far < least) { least = far; best = l }
             }
             if (best != null) best += i else lines += arrayListOf(i)

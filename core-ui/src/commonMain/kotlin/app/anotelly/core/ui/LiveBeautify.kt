@@ -229,11 +229,12 @@ class LiveBeautify(private val app: AppState, private val editor: EditorState, p
         return true
     }
 
-    /** Keeps a doubtful word to be offered; what cannot be a word (a drawing, kept ink, a symbol) is not. */
+    /** Keeps a word that stayed ink to be offered; what cannot be a word (kept ink, a symbol, the highlighter) is not. */
     private fun offer(page: String, w: ReadWord, box: InkMetrics) {
         val ids = w.strokes.map { it.id }.toSet()
         val others = unsure.filterNot { u -> u.page == page && u.word.strokes.any { it.id in ids } }
-        val doubtful = w.sure < config.liveCare.sure && w.text.any { it.isLetter() } && config.font.canDisplay(w.text) && w.strokes.none { it.brush.brushId == BrushIds.HIGHLIGHTER || it.id in kept }
+        // A sure word can stay ink too (too big or too wide for one word): it must be offered as well, or nothing can be done with it.
+        val doubtful = w.text.any { it.isLetter() } && config.font.canDisplay(w.text) && w.strokes.none { it.brush.brushId == BrushIds.HIGHLIGHTER || it.id in kept }
         unsure = if (doubtful) (others + Unsure(page, (listOf(w.text) + w.alternates).distinct().take(5), w, box)).takeLast(6) else others
     }
 
@@ -319,7 +320,7 @@ internal fun EditorState.inkBack(page: String, w: app.anotelly.core.model.PageEl
 /** Switches Beautify while writing on or off, and says so. */
 fun AppState.toggleLive() {
     val h = handwriting
-    if (!reader.reads(h.language())) { message = "Beautify while writing works for English so far. Choose English in Settings, Handwriting."; return }
+    if (!reader.reads(h.language())) { message = "Beautify while writing works for English only. Choose English in handwriting settings."; return }
     h.update(h.config.copy(live = !h.config.live))
     message = if (h.config.live) "Beautify while I write is on. Each word changes when you go on to the next." else "Beautify while I write is off."
 }

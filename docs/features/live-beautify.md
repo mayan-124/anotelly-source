@@ -13,6 +13,9 @@ Goal (the user, 23 December 2026): write a word, go on to the next, and the word
 
 - **Mouse and finger writing** (25 December 2026): ink whose pressure never changes is smoothed before it is read (the stored ink is untouched). Measured on one sentence with made-up shakiness, not on real mouse writing: heavy shake, 0 of 16 words changed before, 16 after (15 right); with other shakiness 7 of 8 right and 6 sure enough to change.
 
+- **Lines written close together** (25 December 2026, the user: "many words do not convert"): words from two lines were read as one and left as ink. A stroke's place in a line is now judged by where most of its ink lies (loops and tails do not count) and by the order of writing. Measured on real handwriting set as pages, lines split exactly right went from 33 to 80 in 100 pages at 2.6 letter heights per line, and from 13 to about 40 at 1.8. Still shallow: very tight lines (under 2 letter heights) are often mixed, and words added later between close lines can join the wrong one.
+- **The device's engine** is offered in the Beautify panel when its model has not been downloaded (Android): without it names and new words are read much worse (77.7 against 89.2 in 100 in the exam below).
+
 ## Data and licences
 - Standard: trained and tuned only on UJI Pen Characters v2, PluColl and Pendigits (CC BY 4.0).
 - Strong: also trained on UNIPEN (442 writers). Its Zenodo page says CC BY 4.0, the readme inside (1999) says research only. The user decided on 23 December 2026 to ship both and let people choose. **Before the app is published, ask the UNIPEN foundation.** To take it out: delete its line in `models.txt`, `strong.bin` and `strong.txt`.

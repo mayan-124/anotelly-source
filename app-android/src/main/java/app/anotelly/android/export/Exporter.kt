@@ -1,5 +1,6 @@
 package app.anotelly.android.export
 
+import app.anotelly.core.storage.writeWhole
 import app.anotelly.core.ui.reviewedText
 
 import android.content.Context
@@ -183,7 +184,7 @@ object Exporter {
     private fun pdfExportBackground(source: PdfBackgrounds?, state: NotebookState, page: PageInfo, shownPage: Int,
                                     cancelled: () -> Boolean): Bitmap? {
         val index = page.pdfPageIndex ?: return PageRenderer.customPaper(state, page)
-        val rendered = background(checkNotNull(source), index, page.width)
+        val rendered = background(checkNotNull(source), index, page.width, page.height)
         if (rendered != null) return rendered
         if (cancelled()) throw android.os.OperationCanceledException()
         throw IOException("Export page $shownPage could not render its original PDF background. Restore the original PDF and try again.")
@@ -219,7 +220,7 @@ object Exporter {
                 } catch (_: android.os.OperationCanceledException) {
                     throw CancellationException("Export cancelled")
                 }
-                val bmp = PageRenderer.bitmap(page, PaintOrder.of(state.visibleStrokes(page.id)), (page.width * PNG_SCALE).toInt(), bg, state.drawnElements(page.id)) { state.asset(it)?.bytes }
+                val bmp = PageRenderer.bitmap(page, PaintOrder.of(state.visibleStrokes(page.id)), app.anotelly.core.model.PageSizes.pictureWidth(page.width, page.height, PNG_SCALE), bg, state.drawnElements(page.id)) { state.asset(it)?.bytes }
                 val name = "%s-p%03d.png".format(base, i + 1)
                 try {
                     create(name).use { check(bmp.compress(Bitmap.CompressFormat.PNG, 100, it)) }
@@ -255,13 +256,13 @@ object Exporter {
     fun importArchive(context: Context, store: NoteStore, source: Uri): String =
         input(context, source).use { NotebookArchive.import(store, it, asCopyWhenExists = true) { id, b -> savePdf(context, id, b) } }
 
-    private fun savePdf(context: Context, id: String, bytes: ByteArray) = PdfFiles.fileFor(context, id).writeBytes(bytes)
+    private fun savePdf(context: Context, id: String, bytes: ByteArray) = PdfFiles.fileFor(context, id).writeWhole(bytes)
 
     private fun pdfStream(context: Context, id: String) =
         PdfFiles.fileFor(context, id).takeIf { it.exists() }?.inputStream()
 
-    private fun background(bg: PdfBackgrounds?, index: Int?, pageWidth: Float): Bitmap? =
-        if (bg == null || index == null) null else bg.renderBlocking(index, (pageWidth * BACKGROUND_SCALE).toInt())
+    private fun background(bg: PdfBackgrounds?, index: Int?, pageWidth: Float, pageHeight: Float): Bitmap? =
+        if (bg == null || index == null) null else bg.renderBlocking(index, app.anotelly.core.model.PageSizes.pictureWidth(pageWidth, pageHeight, BACKGROUND_SCALE))
 
     private fun output(context: Context, uri: Uri) =
         context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("Could not write to the chosen file.")

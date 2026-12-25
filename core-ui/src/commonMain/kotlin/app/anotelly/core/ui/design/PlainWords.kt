@@ -62,9 +62,6 @@ internal val PLAIN_WORDS: Map<String, String> = mapOf(
     // Settings.
     "Advanced" to "More options",
     "Appearance" to "Look",
-    "Pen and input" to "Pen and touch",
-    "Brush quality" to "Line quality",
     "Pressure curve" to "Pen pressure",
-    "Keep snapped shapes editable" to "Let me change drawn shapes",
     "Quick colours in the tool shelf" to "Quick colours in the toolbar",
 )

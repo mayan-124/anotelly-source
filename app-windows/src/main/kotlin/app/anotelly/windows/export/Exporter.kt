@@ -1,5 +1,6 @@
 package app.anotelly.windows.export
 
+import app.anotelly.core.storage.writeWhole
 import app.anotelly.core.ui.reviewedText
 
 import app.anotelly.core.model.format.walk
@@ -497,7 +498,7 @@ object Exporter {
             val renderer = src?.let { PDFRenderer(it) }
             state.pages.forEachIndexed { i, page ->
                 if (cancelled()) throw kotlinx.coroutines.CancellationException("Export cancelled")
-                val w = (page.width * PNG_SCALE).toInt()
+                val w = app.anotelly.core.model.PageSizes.pictureWidth(page.width, page.height, PNG_SCALE)
                 val idx = page.pdfPageIndex
                 val bg = if (idx != null) {
                     try {
@@ -553,7 +554,7 @@ object Exporter {
     /** Imports one notebook file (as a copy if it already exists). Store thread. Returns its id. */
     fun importArchive(files: AppFiles, store: NoteStore, source: File): String =
         source.inputStream().buffered().use {
-            NotebookArchive.import(store, it, asCopyWhenExists = true) { id, b -> files.pdfFor(id).writeBytes(b) }
+            NotebookArchive.import(store, it, asCopyWhenExists = true) { id, b -> files.pdfFor(id).writeWhole(b) }
         }
 
     fun safeName(title: String): String =

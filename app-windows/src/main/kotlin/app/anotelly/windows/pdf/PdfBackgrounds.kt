@@ -29,6 +29,8 @@ class PdfBackgrounds(file: File, private val onRendered: () -> Unit) : PageBackg
     val pageCount: Int = doc.numberOfPages
     private val pending = HashSet<Long>()
     private val failed = FailedRenders()
+    /** Pages too long to be drawn as wide as asked, with the width they get instead. */
+    private val widest = java.util.concurrent.ConcurrentHashMap<Int, Int>()
     @Volatile private var closed = false
 
     private class Entry(val image: ImageBitmap, val bytes: Long)
@@ -38,7 +40,7 @@ class PdfBackgrounds(file: File, private val onRendered: () -> Unit) : PageBackg
 
     override fun image(pdfPageIndex: Int, widthPx: Float): ImageBitmap? {
         if (closed || pdfPageIndex !in 0 until pageCount) return null
-        val wanted = bucket(widthPx)
+        val wanted = minOf(bucket(widthPx), widest[pdfPageIndex] ?: MAX_WIDTH)
         val have = synchronized(cache) { cache[pdfPageIndex] }
         if (have == null || have.image.width < wanted) request(pdfPageIndex, wanted)
         return have?.image
@@ -57,7 +59,11 @@ class PdfBackgrounds(file: File, private val onRendered: () -> Unit) : PageBackg
         executor.execute {
             try {
                 if (closed) return@execute
-                val img = PdfFiles.render(doc, renderer, index, width)
+                // Several pages on screen must fit the cache together: one that pushes the next out is drawn again for ever.
+                val size = PdfFiles.size(doc.getPage(index))
+                val most = kotlin.math.sqrt(MAX_PIXELS * size.width.toDouble() / size.height).toInt().coerceAtLeast(1)
+                if (most < width) widest[index] = most
+                val img = PdfFiles.render(doc, renderer, index, minOf(width, most))
                 val bitmap = img.toComposeImageBitmap()
                 val bytes = img.width.toLong() * img.height * 4
                 synchronized(cache) {
@@ -97,5 +103,7 @@ class PdfBackgrounds(file: File, private val onRendered: () -> Unit) : PageBackg
     companion object {
         private const val CACHE_BYTES = 160L * 1024 * 1024
         private const val MAX_WIDTH = 3600
+        /** A third of the cache, at 4 bytes a dot. */
+        private const val MAX_PIXELS = CACHE_BYTES / 12
     }
 }

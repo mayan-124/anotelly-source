@@ -52,7 +52,7 @@ Copy-Item "$PSScriptRoot\site\*" $page -Recurse -Force
 git -C $page add -A
 git -C $page -c user.name=mayan-124 -c user.email=mayan-124@users.noreply.github.com commit -m "Anotelly $version download page"
 git -C $page push origin HEAD:main; Test-Done 'Sending the page'
-gh release create "v$version" (Get-ChildItem $out).FullName --repo $repo --title "Anotelly $version" --notes "Early version. Keep a backup of your notes."
+gh release create "v$version" (Get-ChildItem $out).FullName --repo $repo --latest --title "Anotelly $version" --notes "Early version. Keep a backup of your notes."
 Test-Done 'Making the release'
 # The page itself: GitHub Pages from the main branch. It takes a minute to appear.
 $pages = gh api "repos/$repo" -q .has_pages

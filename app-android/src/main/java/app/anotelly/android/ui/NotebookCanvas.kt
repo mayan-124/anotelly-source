@@ -104,8 +104,8 @@ private const val WET_EPSILON = 0.1f
  * - Wet layer: Jetpack Ink's InProgressStrokesView driven by the phase 1 PenInputController
  *   (unchanged), in screen coordinates. Finished strokes are converted to page units and
  *   handed to the editor, which logs and autosaves them.
- * - On Android 10+, ink pens and textured brushes are drawn live by [LiveEngineLayer]. Jetpack
- *   Ink still records those strokes, with an invisible brush. Where the layer is not available,
+ * - On tablets with Android 10+, ink pens and textured brushes are drawn live by [LiveEngineLayer]
+ *   (not on phones, docs/features/live-drawing.md). Jetpack Ink still records those strokes, with an invisible brush. Where the layer is not available,
  *   Jetpack Ink draws them.
  */
 @Composable
@@ -135,10 +135,15 @@ fun NotebookCanvas(
     }
     val currentQuality = rememberUpdatedState(quality)
     val context = LocalContext.current
-    val live = remember(editor, liveDrawing) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && liveDrawing == app.anotelly.core.ink.LiveDrawing.Auto) LiveEngineLayer(context) else null
+    val smallestWidth = androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp
+    // Decided once per notebook: the views below are built once, so a fold or rotation must not swap them.
+    val engineLayer = remember(editor, liveDrawing) { liveDrawing.usesEngineLayer(smallestWidth) }
+    val live = remember(editor, engineLayer) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && engineLayer) LiveEngineLayer(context) else null
     }
-    editor.penDown = { Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && live?.isDrawing == true }
+    // Without the engine layer (phones) a finger or pen on the ink view counts as writing, so words are not swapped under it.
+    val touching = remember(editor) { booleanArrayOf(false) }
+    editor.penDown = { touching[0] || Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && live?.isDrawing == true }
     val perfUndo = remember { arrayOfNulls<() -> Unit>(1) }
     val elements = rememberElementPainter(editor)
     val density = LocalDensity.current.density
@@ -224,10 +229,10 @@ fun NotebookCanvas(
                         )
                         brushes.engineReady = { live.isReady }
                         brushes.onEngineStroke = engine::request
-                        inkView.setOnTouchListener { v, e -> lifting = e.actionMasked == android.view.MotionEvent.ACTION_UP; engine.onTouch(v, e) }
+                        inkView.setOnTouchListener { v, e -> lifting = e.actionMasked == android.view.MotionEvent.ACTION_UP; touching[0] = stillDown(e); engine.onTouch(v, e) }
                         inkView.setOnHoverListener(engine)
                     } else {
-                        inkView.setOnTouchListener { v, e -> lifting = e.actionMasked == android.view.MotionEvent.ACTION_UP; router.onTouch(v, e) }
+                        inkView.setOnTouchListener { v, e -> lifting = e.actionMasked == android.view.MotionEvent.ACTION_UP; touching[0] = stillDown(e); router.onTouch(v, e) }
                         inkView.setOnHoverListener(router)
                     }
                     inkView.addFinishedStrokesListener(
@@ -473,6 +478,10 @@ private fun DrawScope.drawPages(
     }
     dry.endFrame()
 }
+
+/** A pointer is still on the glass after [e]. */
+private fun stillDown(e: android.view.MotionEvent) =
+    e.actionMasked != android.view.MotionEvent.ACTION_UP && e.actionMasked != android.view.MotionEvent.ACTION_CANCEL
 
 private val pdfPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
 

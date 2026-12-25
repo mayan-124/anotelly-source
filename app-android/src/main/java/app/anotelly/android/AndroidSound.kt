@@ -94,15 +94,22 @@ class RecordingService : Service() {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE)
         val n = Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_quick_note).setContentTitle(getString(R.string.recording_now)).setContentIntent(open).setOngoing(true).build()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE) else startForeground(ID, n)
+        up = true
+        // Recording was over before the service got here.
+        if (running.get() == 0) stopSelf()
         return START_NOT_STICKY
     }
+
+    override fun onDestroy() { up = false; super.onDestroy() }
 
     companion object {
         private const val CHANNEL = "recording"
         private const val ID = 41
         /** While a lost microphone is opened again there are two for a moment; the notice goes with the last one. */
-        private val open = AtomicInteger()
-        fun start(c: Context) { if (open.getAndIncrement() == 0) runCatching { c.startForegroundService(Intent(c, RecordingService::class.java)) } }
-        fun stop(c: Context) { if (open.decrementAndGet() == 0) runCatching { c.stopService(Intent(c, RecordingService::class.java)) } }
+        private val running = AtomicInteger()
+        fun start(c: Context) { if (running.getAndIncrement() == 0) runCatching { c.startForegroundService(Intent(c, RecordingService::class.java)) } }
+        /** The notice is up. Stopping a service before it has shown its notice ends the app, so until then it is left to stop itself. */
+        @Volatile private var up = false
+        fun stop(c: Context) { if (running.decrementAndGet() == 0 && up) runCatching { c.stopService(Intent(c, RecordingService::class.java)) } }
     }
 }

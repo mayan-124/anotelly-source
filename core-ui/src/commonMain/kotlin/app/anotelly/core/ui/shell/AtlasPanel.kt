@@ -28,15 +28,15 @@ internal fun BoxScope.AtlasPanel(ctx: ShellContext) {
     }) {
         val view = atlas.view
         if (about) About(Modifier.weight(1f)) else if (view == null || atlas.failed) Column(Modifier.weight(1f).fillMaxWidth().padding(DsSpace.lg), Arrangement.Center, Alignment.CenterHorizontally) {
-            Text("The 3D atlas cannot be shown on this device.", style = DsType.title, color = c.onSurface, textAlign = TextAlign.Center)
-            Text(MISSING, style = DsType.body, color = c.onSurfaceMuted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = DsSpace.sm))
+            Text(if (atlas.stopped) "The 3D atlas stopped." else "The 3D atlas cannot be shown on this device.", style = DsType.title, color = c.onSurface, textAlign = TextAlign.Center)
+            Text(if (atlas.stopped) "The device ran short of memory. Close other apps, then open the atlas again." else MISSING, style = DsType.body, color = c.onSurfaceMuted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = DsSpace.sm))
         } else {
             view(atlas, Modifier.weight(1f).fillMaxWidth())
             // An engine too old for the page never answers.
             LaunchedEffect(atlas) { delay(20_000); if (!atlas.ready) atlas.failed = true }
         }
     }
-    DisposableEffect(atlas) { onDispose { atlas.failed = false } }
+    DisposableEffect(atlas) { onDispose { atlas.failed = false; atlas.stopped = false } }
 }
 
 private const val MISSING = "It needs the web view of the system. On Windows, install Microsoft Edge WebView2; on Android, update \"Android System WebView\" in the Play Store."

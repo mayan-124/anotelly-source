@@ -41,6 +41,8 @@ class AtlasState(private val app: AppState) {
     /** The atlas page is up and listens. */
     var ready by mutableStateOf(false); private set
     var failed by mutableStateOf(false)
+    /** The view stopped while it was open, mostly for want of memory: not a missing web view. */
+    var stopped by mutableStateOf(false)
     var light = false; private set
     private var last: JsonObject? = null
     private var wish: JsonObject? = null

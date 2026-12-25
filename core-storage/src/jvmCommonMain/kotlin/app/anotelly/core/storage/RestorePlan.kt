@@ -38,14 +38,15 @@ private fun valid(condition: Boolean) {
     if (!condition) throw FormatException("Backup incomplete, damaged or changed.")
 }
 
-internal fun validateNotebook(id: String, bytes: ByteArray): NotebookArchive.Contents {
+/** [withoutPdf]: the backup says itself that this notebook's PDF was not on the device when it was made. */
+internal fun validateNotebook(id: String, bytes: ByteArray, withoutPdf: Boolean = false): NotebookArchive.Contents {
     valid(id.matches(Regex("[A-Za-z0-9_-]{1,100}")))
     val c = NotebookArchive.read(bytes.inputStream(), strictBackup = true)
     val s = c.state
     valid(c.report.clean && s.meta.id == id && s.pages.isNotEmpty())
     valid(s.pages.map { it.id }.distinct().size == s.pages.size)
     s.meta.defaultBackground?.let { valid(s.asset(it) != null) }
-    if (s.meta.pdf != null) valid(c.pdf != null && c.pdf.isNotEmpty())
+    if (s.meta.pdf != null) valid(if (withoutPdf) c.pdf == null || c.pdf.isNotEmpty() else c.pdf != null && c.pdf.isNotEmpty())
     for (page in s.pages) {
         page.background?.let { valid(s.asset(it) != null) }
         for (e in s.elements(page.id)) {
@@ -71,6 +72,7 @@ class RestorePlan private constructor(
     private val localEditSequence: Map<String,Long>,
     /** Locked notebooks of the backup that this device does not have: id to title. They are put back still locked. */
     private val locked: Map<String,String> = emptyMap(),
+    private val withoutPdf: Set<String> = emptySet(),
 ) : Closeable {
     private class BackupBook(val title: String, val editedAt: Long)
 
@@ -109,9 +111,12 @@ class RestorePlan private constructor(
         ZipFile(archive).use { zip ->
             for (id in books.keys) {
                 if (!writes(id, choices)) continue
-                val bytes = validateNotebook(id, zip.bytes("notebooks/$id.anote")).pdf
+                val content = validateNotebook(id, zip.bytes("notebooks/$id.anote"), id in withoutPdf)
+                val bytes = content.pdf
                 val old = id in existing && store.load(id).state.meta.pdf != null
-                if (old || bytes != null) swaps[id] = PdfSwap.prepare(id, pdfFor(id), old, bytes)
+                // The backup has no copy of a PDF this notebook uses: the one here stays.
+                val keep = bytes == null && content.state.meta.pdf != null
+                if (!keep && (old || bytes != null)) swaps[id] = PdfSwap.prepare(id, pdfFor(id), old, bytes)
             }
         }
         val records = swaps.values.toList()
@@ -152,7 +157,7 @@ class RestorePlan private constructor(
             }
             ZipFile(archive).use { zip ->
                 for (id in imports) {
-                    val content = validateNotebook(id, zip.bytes("notebooks/$id.anote"))
+                    val content = validateNotebook(id, zip.bytes("notebooks/$id.anote"), id in withoutPdf)
                     val state = content.state
                     content.pdf?.let { savePdf(id, it) }
                     store.importNotebook(state, content.log)
@@ -222,6 +227,7 @@ class RestorePlan private constructor(
                         val value = (raw as? JsonPrimitive)?.content ?: return@mapNotNull null
                         if (safeSetting(key, value)) key to value else null
                     }.toMap()
+                    val withoutPdf = index["withoutPdf"]?.jsonArray.orEmpty().map { it.jsonPrimitive.content }.toSet()
                     val books = linkedMapOf<String,BackupBook>()
                     val locked = linkedMapOf<String,String>()
                     for (name in names) {
@@ -234,7 +240,7 @@ class RestorePlan private constructor(
                         }
                         valid(name.startsWith("notebooks/") && name.endsWith(".anote"))
                         val id = name.removePrefix("notebooks/").removeSuffix(".anote")
-                        val c = validateNotebook(id, zip.bytes(name))
+                        val c = validateNotebook(id, zip.bytes(name), id in withoutPdf)
                         books[id] = BackupBook(c.state.meta.title, c.state.meta.modifiedAt)
                     }
                     index["notebooks"]?.jsonArray?.let { ids ->
@@ -248,7 +254,7 @@ class RestorePlan private constructor(
                     val localEdited = existing.keys.associateWith { store.load(it).state.meta.modifiedAt }
                     val localEditSequence = existing.keys.associateWith(store::latestEditSequence)
                     RestorePlan(file, digest(file), folders, settings, books, trash.toSet(), existing, localTrash,
-                        localEdited, localEditSequence, locked.filterKeys { store.summary(it) == null })
+                        localEdited, localEditSequence, locked.filterKeys { store.summary(it) == null }, withoutPdf)
                 }
             } catch (failure: Throwable) {
                 file.delete()

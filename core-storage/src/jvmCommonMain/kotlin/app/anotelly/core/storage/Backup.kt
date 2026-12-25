@@ -35,14 +35,16 @@ object Backup {
         val everything = store.notebooks() + store.trashed()
         // Locked notebooks go in as they are stored: sealed.
         val books = everything.filter { it.id !in sealed }
-        zip.write(indexJson(folders, books, store).encodeToByteArray())
+        // A PDF that is not on the device (not synced yet, deleted by a cleaner) must not stop every backup: the ink goes in, and the backup says so.
+        val withoutPdf = books.filter { store.load(it.id, lazy = true).state.meta.pdf != null && pdf(it.id)?.use { s -> s.read() >= 0 } != true }.map { it.id }.toSet()
+        zip.write(indexJson(folders, books, store, withoutPdf).encodeToByteArray())
         zip.closeEntry()
         var count = 0
         for (nb in books) {
             val bytes = ByteArrayOutputStream()
             NotebookArchive.write(store, nb.id, { pdf(nb.id) }, bytes)
             val archive = bytes.toByteArray()
-            validateNotebook(nb.id, archive)
+            validateNotebook(nb.id, archive, nb.id in withoutPdf)
             zip.putNextEntry(ZipEntry("$DIR${nb.id}.${NotebookArchive.EXTENSION}"))
             zip.write(archive)
             zip.closeEntry()
@@ -61,8 +63,9 @@ object Backup {
     fun restore(store: NoteStore, input: InputStream, savePdf: (notebookId: String, bytes: ByteArray) -> Unit): Result =
         RestorePlan.inspect(store, input).use { it.apply(store, emptyMap(), false, savePdf = savePdf) }
 
-    private fun indexJson(folders: List<Folder>, books: List<NotebookSummary>, store: NoteStore): String = buildJsonObject {
+    private fun indexJson(folders: List<Folder>, books: List<NotebookSummary>, store: NoteStore, withoutPdf: Set<String>): String = buildJsonObject {
         put("backupVersion", 1)
+        if (withoutPdf.isNotEmpty()) putJsonArray("withoutPdf") { for (id in withoutPdf) add(JsonPrimitive(id)) }
         val sealed = store.sealedIds()
         putJsonArray("trash") { for (book in store.trashed()) if (book.id !in sealed) add(JsonPrimitive(book.id)) }
         if (sealed.isNotEmpty()) put("locked", buildJsonObject { for (id in sealed) store.summary(id)?.let { put(id, it.title) } })

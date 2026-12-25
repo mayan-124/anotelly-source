@@ -158,6 +158,7 @@ class AppState(
     var freeBytes: () -> Long? = { null }
     /** The settings page to open next ([openSettings]). */
     internal var settingsAt by mutableStateOf<SettingsGroup?>(null)
+    internal var settingsFold by mutableStateOf<SettingsFold?>(null)
     /** Writes down what happened when the app breaks; null where nothing keeps it (tests). */
     var crash: CrashGuard? = null
     /** Looks for new versions; null where the app cannot update itself (tests, debug builds, run from the source). */
@@ -439,7 +440,7 @@ class AppState(
 
     fun openSettings() { screen = Screen.Settings }
     /** Settings, at "Your notes are safe". */
-    fun openSafety() { settingsAt = SettingsGroup.Safety; openSettings() }
+    fun openSafety() { settingsAt = SettingsGroup.Notes; openSettings() }
     fun openPenTest() { screen = Screen.PenTest }
     fun openGallery() { screen = Screen.Gallery }
 

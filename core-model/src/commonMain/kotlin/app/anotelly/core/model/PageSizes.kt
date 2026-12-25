@@ -55,6 +55,13 @@ object PageSizes {
         return "${fmt(LengthUnit.Mm.fromPoints(size.width))} × ${fmt(LengthUnit.Mm.fromPoints(size.height))} mm"
     }
 
+    /** The most dots a page is exported with as a picture: about 100 MB while it is made. */
+    private const val MOST_PICTURE = 24_000_000.0
+
+    /** How wide a picture of a page [width] by [height] is made at [perUnit] dots per unit: a whiteboard or a poster gets fewer, or memory runs out. */
+    fun pictureWidth(width: Float, height: Float, perUnit: Float): Int =
+        minOf((width * perUnit).toDouble(), kotlin.math.sqrt(MOST_PICTURE * width / height)).toInt().coerceAtLeast(1)
+
     fun clampSide(v: Float): Float = if (v.isFinite()) v.coerceIn(MIN_SIDE, MAX_SIDE) else 595f
 
     /** [size] with both sides inside the allowed range. */

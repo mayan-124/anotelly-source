@@ -81,7 +81,7 @@ internal fun LiveSettings(app: AppState) { LiveSwitch(app); if (app.handwriting.
 internal fun LiveSwitch(app: AppState) {
     val s = app.handwriting; val config = s.config
     val can = app.reader.reads(s.language())
-    SwitchRow("Beautify while I write", if (can) "Each word changes to your font as soon as you go on to the next one. Undo brings your ink back." else "Works for English so far. Choose English as the language to use it.", config.live && can) { if (can) s.update(config.copy(live = it)) }
+    SwitchRow("Beautify while I write", if (can) "Words turn into your font as you write." else "Works for English only.", config.live && can) { if (can) s.update(config.copy(live = it)) }
 }
 
 @Composable
@@ -91,13 +91,13 @@ internal fun LiveOptions(app: AppState) {
     DsSegmented(LiveCare.entries.map { it.label }, config.liveCare.ordinal, { s.update(config.copy(liveCare = LiveCare.entries[it])) })
     Text(
         when (config.liveCare) {
-            LiveCare.Careful -> "Only words the reader is very sure about. More of your ink stays."
-            LiveCare.Normal -> "Words the reader is sure about. Others stay as ink."
-            LiveCare.Eager -> "Nearly every word. More mistakes, which you can correct with one tap."
+            LiveCare.Careful -> "Only very sure words change."
+            LiveCare.Normal -> "Sure words change. Others stay ink."
+            LiveCare.Eager -> "Almost every word. Tap to fix mistakes."
         }, style = DsType.caption, color = c.onSurfaceMuted,
     )
     val range = HandwritingConfig.WAIT_RANGE
     DsSliderRow("Last word changes after", "${(config.liveWait / 100f).roundToInt() / 10f} s", config.liveWait.toFloat(), { s.update(config.copy(liveWait = (it / 100).roundToInt() * 100)) }, valueRange = range.first.toFloat()..range.last.toFloat())
     SwitchRow("Numbers too", "Off leaves numbers and sums in your ink.", config.liveNumbers) { s.update(config.copy(liveNumbers = it)) }
-    SwitchRow("Learn from my corrections", "A name or term you correct is added to My words.", config.learn) { s.update(config.copy(learn = it)) }
+    SwitchRow("Learn from my corrections", "Fixed words go to My words.", config.learn) { s.update(config.copy(learn = it)) }
 }

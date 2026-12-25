@@ -12,7 +12,7 @@ import kotlin.math.pow
  */
 class WordPrices(list: String, own: List<String> = emptyList(), pairs: String = "") {
     /** For each word, the line of those that often follow it. */
-    private val follow: Map<String, String> = pairs.split('\n').filter { ' ' in it }.associate { it.substringBefore(' ') to it.substring(it.indexOf(' ')) }
+    private val follow: Map<String, String> = pairs.lineSequence().filter { ' ' in it }.associate { it.substringBefore(' ') to it.substring(it.indexOf(' ')) }
     private val words: Array<String>
     private val share: FloatArray
     private val sums: DoubleArray
@@ -21,7 +21,7 @@ class WordPrices(list: String, own: List<String> = emptyList(), pairs: String = 
 
     init {
         // Each line is a word and how often it is used: one sign, a step is a factor of about 1.3.
-        val lines = list.split('\n').filter { it.length > 1 }
+        val lines = list.lines().filter { it.length > 1 }
         val use = HashMap<String, Double>(lines.size * 2)
         for (l in lines) use[l.dropLast(1)] = exp((l.last().code - 33) * STEP)
         for (w in mine.keys) for (p in w.split(' ', '-', '\'')) if (p.isNotEmpty() && p.all { it in 'a'..'z' }) use[p] = max(use[p] ?: 0.0, OWN)

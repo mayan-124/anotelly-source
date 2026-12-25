@@ -363,7 +363,7 @@ private fun CleanUp(ctx: ShellContext, smoothing: Boolean) {
     Help("How long the pen must stay still at the end of a stroke before it snaps.")
     val g = t.penGestures
     if (smoothing) {
-        SheetSwitch("Keep snapped shapes editable", "The shape can be resized, filled and changed afterwards. Off keeps it as ink. Textured pens always keep ink.", g.editableShapes) { t.penGestures = g.copy(editableShapes = it) }
+        SheetSwitch("Let me change drawn shapes", "The shape can be resized, filled and changed afterwards. Off keeps it as ink. Textured pens always keep ink.", g.editableShapes) { t.penGestures = g.copy(editableShapes = it) }
         SheetSwitch("Scribble to erase", "Rub back and forth over ink to remove it. Works with the ink pens.", g.scribbleErase) { t.penGestures = g.copy(scribbleErase = it) }
     } else SheetSwitch("Straight lines", "Nearly straight strokes become straight, and level when nearly level.", g.straightHighlighter) { t.penGestures = g.copy(straightHighlighter = it) }
 }

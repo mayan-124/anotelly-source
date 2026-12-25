@@ -14,9 +14,9 @@ enum class BrushQuality(
     val dryScale: Float,
     val detail: String,
 ) {
-    High("High", 1f, 1f, 1f, "Every screen pixel, while you draw and afterwards. Best looking; large soft brushes may lag on slower devices."),
-    Balanced("Balanced", 0.75f, 1f, 1f, "Textured brushes are drawn a little coarser while the pen is down and sharpen when you lift it. Pens are always sharp."),
-    Fast("Fast", 0.5f, 0.75f, 0.7f, "Half resolution while drawing and softer finished brush strokes. Use it if drawing lags.");
+    High("High", 1f, 1f, 1f, "Best looking. May lag on slow devices."),
+    Balanced("Balanced", 0.75f, 1f, 1f, "Brushes sharpen when you lift the pen."),
+    Fast("Fast", 0.5f, 0.75f, 0.7f, "Softer look. Use it if drawing lags.");
 
     companion object {
         val Default = Balanced
@@ -26,8 +26,7 @@ enum class BrushQuality(
 
 /** In-app explanation of the Brush quality setting. */
 const val BRUSH_QUALITY_HELP =
-    "Controls how finely textured brushes and the writing pens are drawn on this screen. Your notes are stored the same way " +
-        "at every quality, and exports are always full quality, so you can change this at any time."
+    "Changes the screen only, not your notes."
 
 /**
  * How the stroke under the pen is drawn on Android. Auto uses the low-latency front-buffer layer
@@ -36,10 +35,17 @@ const val BRUSH_QUALITY_HELP =
  * front-buffer layer misbehaves on a device. Finished strokes look the same in both.
  */
 enum class LiveDrawing(val label: String, val detail: String) {
-    Auto("Auto", "Fastest: the pen line is drawn on a low-latency layer above the page where the device supports it."),
-    Compatibility("Compatibility", "The pen line is drawn by Jetpack Ink and looks a little plainer while the pen is down; the finished stroke is the same. Use it if the line lags, flickers or goes missing.");
+    Auto("Auto", "Fastest pen line on tablets. Phones draw it as in Compatibility."),
+    Compatibility("Compatibility", "Use it if the pen line lags or flickers.");
+
+    /**
+     * The app's own front-buffered layer is used only on a screen at least [TABLET_WIDTH_DP] wide on its
+     * short side: some phones show static over the screen when a panel opens above that layer.
+     */
+    fun usesEngineLayer(smallestWidthDp: Int): Boolean = this == Auto && smallestWidthDp >= TABLET_WIDTH_DP
 
     companion object {
+        const val TABLET_WIDTH_DP = 600
         val Default = Auto
         fun fromName(name: String?): LiveDrawing = entries.firstOrNull { it.name == name } ?: Default
     }

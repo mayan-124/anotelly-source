@@ -72,10 +72,10 @@ internal fun EditorState.inkOf(page: String, w: PageElement): List<Stroke> = w.s
 internal fun HandChoice(app: AppState) {
     val s = app.handwriting; val config = s.config; val c = Ds.colors
     if (!app.reader.reads(s.language())) return
-    SwitchRow("Get used to my handwriting", "Remembers how you write your letters and reads you better with every page. It stays on this device.", config.adapt) { s.update(config.copy(adapt = it)); app.reader.warm() }
+    SwitchRow("Get used to my handwriting", "Learns your letters. Stays on this device.", config.adapt) { s.update(config.copy(adapt = it)); app.reader.warm() }
     if (!config.adapt) return
     val n = app.hand.memory.words.size; val taught = app.hand.memory.words.count { it.taught }
-    Text(if (n == 0) "Nothing remembered yet. Write as usual, or teach it in about a minute." else "$n ${if (n == 1) "word" else "words"} of yours remembered, $taught of them confirmed by you.", style = DsType.caption, color = c.onSurfaceMuted)
+    Text(if (n == 0) "Nothing remembered yet. Write, or teach it." else "$n ${if (n == 1) "word" else "words"} of yours remembered, $taught of them confirmed by you.", style = DsType.caption, color = c.onSurfaceMuted)
     var teach by remember { mutableStateOf(false) }; var sure by remember { mutableStateOf(false) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(DsSpace.sm), verticalArrangement = Arrangement.spacedBy(DsSpace.xs)) {
         DsButton("Teach it my handwriting", { teach = true }, icon = DsIcon.Pen)

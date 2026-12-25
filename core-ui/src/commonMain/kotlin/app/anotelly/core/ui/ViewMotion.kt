@@ -102,8 +102,8 @@ internal class Fling(var vx: Float, var vy: Float) {
 /** What a double tap (or double click) does. */
 enum class DoubleTapAction(val label: String, val detail: String) {
     Off("Off", "A double tap does nothing."),
-    FitWidthOrLevel("Fit width and zoom level", "Zooms in to the level you set; again, back to fit width."),
-    FitWidthOrFitPage("Fit width and fit page", "Switches between filling the width and showing the whole page."),
+    FitWidthOrLevel("Fit width and zoom level", "Zoom in, or back to fit width."),
+    FitWidthOrFitPage("Fit width and fit page", "Fit width, or see the whole page."),
 }
 
 /** The zoom and scroll settings (saved as one value). */

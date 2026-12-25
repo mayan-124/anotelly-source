@@ -7,9 +7,9 @@ class TapPointer(val id: Int, val x: Float, val y: Float, val finger: Boolean)
 
 /** How quickly the fingers must come and go for a tap. Longer touches are pans, pinches or writing. */
 enum class TapSpeed(val label: String, val maxMs: Long, val detail: String) {
-    Fast("Fast", 200L, "Only quick taps count. Fewest accidental undos."),
+    Fast("Fast", 200L, "Only quick taps count."),
     Normal("Normal", 300L, "A normal quick tap."),
-    Relaxed("Relaxed", 450L, "Slower taps count too. More accidental undos while resting fingers on the screen.");
+    Relaxed("Relaxed", 450L, "Slower taps count too.");
 
     companion object {
         fun fromName(name: String?) = entries.firstOrNull { it.name == name } ?: Normal
